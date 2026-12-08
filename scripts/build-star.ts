@@ -2,9 +2,13 @@
  * Generates the puffy 5-point star and writes it as a meshopt-compressed,
  * quantised GLB to public/models/star.glb.
  *
- * The star is a squashed sphere whose equator follows a star-shaped outline:
- *   p(θ, φ) = (R(θ)·sinφ·cosθ, R(θ)·sinφ·sinθ, H·cosφ)
- * so it is thickest at the centre and rounds off to a thin edge at the rim.
+ * Outline: a straight-edged 5-point star polygon whose radius R(θ) is smoothed
+ * around the circle, which rounds both the tips and the inner corners.
+ *
+ * Body: each point inside the outline is lifted by its distance to the edge
+ * (a round bevel of EDGE_RADIUS) plus a gentle dome toward the centre, then
+ * mirrored for the back. Front and back meet at the rim with a vertical
+ * tangent, so the silhouette is round from every angle.
  *
  * Two meshes are written: `star` (full detail) and `star_lod` (for distance).
  *
@@ -18,19 +22,79 @@ import path from "node:path";
 
 const POINTS = 5;
 const OUTER = 1;
-const INNER = 0.52;
-// >1 sharpens the tips and widens the valleys; 1 is a plain cosine flower.
-const TIP_SHARPNESS = 1.8;
-// Half-thickness at the centre.
-const HALF_DEPTH = 0.32;
-const MEAN_RADIUS = (OUTER + INNER) / 2;
-// Higher keeps the centre rounder for longer before the arms take over.
-const CENTRE_SMOOTHING = 3;
+// Inner corner radius. 0.38 is a classic sharp star; higher is chubbier.
+const INNER = 0.5;
+// Angular smoothing (radians, gaussian sigma) that rounds tips and corners.
+const CORNER_SMOOTHING = 0.05;
+// Width of the rounded bevel around the edge, and its height.
+const EDGE_RADIUS = 0.22;
+const EDGE_DEPTH = 0.2;
+// Extra height at the centre, fading to nothing at OUTER.
+const DOME_DEPTH = 0.1;
 
-/** Outline radius at angle θ, with a tip pointing up (+Y). */
+const OUTLINE_SAMPLES = 2048;
+
+/** Radius of the straight-edged star polygon at angle θ, tip pointing up (+Y). */
+function polygonRadius(theta: number): number {
+  const step = Math.PI / POINTS;
+  // Angle relative to the top tip, folded into one tip-to-corner half-segment.
+  let a = (((theta - Math.PI / 2) % (2 * step)) + 2 * step) % (2 * step);
+  if (a > step) a = 2 * step - a;
+  // Ray from the origin at angle a against the edge from the tip (OUTER, 0)
+  // to the inner corner (INNER at angle step).
+  const [px, py] = [OUTER, 0];
+  const [qx, qy] = [INNER * Math.cos(step), INNER * Math.sin(step)];
+  const [ex, ey] = [qx - px, qy - py];
+  const [dx, dy] = [Math.cos(a), Math.sin(a)];
+  // Solve origin + r·d = p + u·e for r.
+  return (px * ey - py * ex) / (dx * ey - dy * ex);
+}
+
+/** Smoothed outline radius, sampled evenly around the circle. */
+const outlineRadii = (() => {
+  const raw = Array.from({ length: OUTLINE_SAMPLES }, (_, i) =>
+    polygonRadius((i / OUTLINE_SAMPLES) * Math.PI * 2),
+  );
+  const sigma = (CORNER_SMOOTHING / (Math.PI * 2)) * OUTLINE_SAMPLES;
+  const reach = Math.ceil(sigma * 3);
+  const kernel = Array.from({ length: reach * 2 + 1 }, (_, k) => Math.exp(-((k - reach) ** 2) / (2 * sigma * sigma)));
+  const total = kernel.reduce((a, b) => a + b, 0);
+  return raw.map((_, i) =>
+    kernel.reduce((sum, w, k) => sum + w * raw[(i + k - reach + OUTLINE_SAMPLES) % OUTLINE_SAMPLES], 0) / total,
+  );
+})();
+
+/** Outline as 2D points, for distance queries. */
+const outlinePoints = outlineRadii.map((r, i) => {
+  const theta = (i / OUTLINE_SAMPLES) * Math.PI * 2;
+  return [r * Math.cos(theta), r * Math.sin(theta)] as const;
+});
+
 function outline(theta: number): number {
-  const wave = (Math.cos(POINTS * (theta - Math.PI / 2)) + 1) / 2;
-  return INNER + (OUTER - INNER) * Math.pow(wave, TIP_SHARPNESS);
+  const f = (((theta / (Math.PI * 2)) % 1) + 1) % 1 * OUTLINE_SAMPLES;
+  const i = Math.floor(f);
+  const t = f - i;
+  return outlineRadii[i % OUTLINE_SAMPLES] * (1 - t) + outlineRadii[(i + 1) % OUTLINE_SAMPLES] * t;
+}
+
+function distanceToOutline(x: number, y: number): number {
+  let best = Infinity;
+  for (let i = 0; i < OUTLINE_SAMPLES; i++) {
+    const [ax, ay] = outlinePoints[i];
+    const [bx, by] = outlinePoints[(i + 1) % OUTLINE_SAMPLES];
+    const [ex, ey] = [bx - ax, by - ay];
+    const u = Math.min(1, Math.max(0, ((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey)));
+    best = Math.min(best, Math.hypot(x - ax - u * ex, y - ay - u * ey));
+  }
+  return best;
+}
+
+/** Height of the front surface above the z = 0 rim plane. */
+function height(x: number, y: number): number {
+  const d = Math.min(distanceToOutline(x, y) / EDGE_RADIUS, 1);
+  const bevel = Math.sqrt(1 - (1 - d) ** 2);
+  const dome = Math.max(0, 1 - (x * x + y * y) / (OUTER * OUTER));
+  return bevel * (EDGE_DEPTH + DOME_DEPTH * dome);
 }
 
 type MeshData = {
@@ -46,25 +110,23 @@ function buildStar(thetaSegments: number, phiSegments: number): MeshData {
   const vertexCount = 2 + rings * thetaSegments;
   const positions = new Float32Array(vertexCount * 3);
 
-  positions.set([0, 0, HALF_DEPTH], 0);
+  const centre = height(0, 0);
+  positions.set([0, 0, centre], 0);
   for (let r = 0; r < rings; r++) {
     const phi = ((r + 1) / phiSegments) * Math.PI;
     for (let s = 0; s < thetaSegments; s++) {
       const theta = (s / thetaSegments) * Math.PI * 2;
-      // Near the poles, blend the outline toward a circle so the arm ridges
-      // fade out instead of pinching into the centre.
-      const t = Math.sin(phi);
-      const shape = MEAN_RADIUS + (outline(theta) - MEAN_RADIUS) * Math.pow(t, CENTRE_SMOOTHING);
-      const radius = shape * t;
-      const i = 1 + r * thetaSegments + s;
-      positions.set(
-        [radius * Math.cos(theta), radius * Math.sin(theta), HALF_DEPTH * Math.cos(phi)],
-        i * 3,
-      );
+      // sin(φ) packs rings toward the rim, where the bevel curves fastest.
+      const radius = outline(theta) * Math.sin(phi);
+      const [x, y] = [radius * Math.cos(theta), radius * Math.sin(theta)];
+      // The rim ring (φ = π/2) sits exactly on the outline at z = 0.
+      const rim = Math.abs(phi - Math.PI / 2) < 1e-9;
+      const z = rim ? 0 : Math.sign(Math.cos(phi)) * height(x, y);
+      positions.set([x, y, z], (1 + r * thetaSegments + s) * 3);
     }
   }
   const back = vertexCount - 1;
-  positions.set([0, 0, -HALF_DEPTH], back * 3);
+  positions.set([0, 0, -centre], back * 3);
 
   const ring = (r: number, s: number) => 1 + r * thetaSegments + (s % thetaSegments);
   const indices: number[] = [];
@@ -129,7 +191,7 @@ async function main() {
   const doc = new Document();
   doc.createBuffer();
   const scene = doc.createScene("scene");
-  scene.addChild(addMesh(doc, "star", buildStar(150, 40)));
+  scene.addChild(addMesh(doc, "star", buildStar(160, 48)));
   scene.addChild(addMesh(doc, "star_lod", buildStar(60, 16)));
 
   // meshopt() reorders, quantises (KHR_mesh_quantization) and compresses
