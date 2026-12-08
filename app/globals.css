@@ -54,3 +54,48 @@ a {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* Entry screen over the scene; fades out on enter. */
+.gate {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #000;
+  transition: opacity 1.8s ease;
+}
+
+.gate[data-state="fading"] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.gate-button {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.875rem;
+  letter-spacing: 0.3em;
+  text-transform: lowercase;
+  color: #ededed;
+  background: none;
+  border: none;
+  padding: 1rem 1.5rem;
+  cursor: pointer;
+  opacity: 0.6;
+  transition: opacity 0.3s ease;
+}
+
+/* Focus shows as full brightness, not an outline. */
+.gate-button:focus {
+  outline: none;
+}
+
+.gate-button:hover,
+.gate-button:focus-visible {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gate {
+    transition-duration: 0.3s;
+  }
+}
