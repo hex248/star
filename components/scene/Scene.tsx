@@ -2,6 +2,7 @@
 
 import { Canvas } from "@react-three/fiber";
 import { Suspense } from "react";
+import { RENDER_SCALE } from "./look";
 import { PostPass } from "./PostPass";
 import { Star } from "./Star";
 
@@ -12,7 +13,7 @@ export default function Scene() {
       flat
       // The post pass renders at reduced resolution, so MSAA on the canvas is wasted.
       gl={{ antialias: false }}
-      dpr={[1, 2]}
+      dpr={Math.min(window.devicePixelRatio, 2) * RENDER_SCALE}
       camera={{ position: [0, 0, 5.5], fov: 35 }}
       onCreated={({ gl }) => gl.setClearColor(0x000000, 1)}
     >

@@ -41,6 +41,11 @@ a {
   background: #000;
 }
 
+/* The canvas renders at RENDER_SCALE; upscale it as hard pixels. */
+.scene canvas {
+  image-rendering: pixelated;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

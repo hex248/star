@@ -14,7 +14,7 @@ import {
   Vector2,
   WebGLRenderTarget,
 } from "three";
-import { LOOK, RENDER_SCALE } from "./look";
+import { LOOK } from "./look";
 import { sharedUniforms, sharedUniformsGlsl } from "./shared-uniforms";
 
 const vertexShader = /* glsl */ `
@@ -85,8 +85,10 @@ void main() {
 `;
 
 /**
- * Takes over rendering: draws the scene into a low-resolution target, then
- * draws that target to the screen through one full-screen shader.
+ * Takes over rendering: draws the scene into a target, then draws that target
+ * to the canvas through one full-screen shader. Both run at the canvas's
+ * reduced resolution, so every effect here happens before the browser scales
+ * the canvas up.
  */
 export function PostPass() {
   const gl = useThree((s) => s.gl);
@@ -127,12 +129,13 @@ export function PostPass() {
     return { target, quadScene, quadCamera: new OrthographicCamera(), material };
   }, []);
 
+  // The canvas itself is low resolution (see Scene), so the target matches the
+  // drawing buffer one-to-one.
   useEffect(() => {
-    const width = Math.max(1, Math.round(size.width * dpr * RENDER_SCALE));
-    const height = Math.max(1, Math.round(size.height * dpr * RENDER_SCALE));
+    const { x: width, y: height } = gl.getDrawingBufferSize(new Vector2());
     target.setSize(width, height);
     material.uniforms.uResolution.value.set(width, height);
-  }, [size, dpr, target, material]);
+  }, [gl, size, dpr, target, material]);
 
   useEffect(
     () => () => {

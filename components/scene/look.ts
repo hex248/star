@@ -8,5 +8,9 @@ export type Look = (typeof LOOKS)[number];
 const requested = process.env.NEXT_PUBLIC_LOOK;
 export const LOOK: Look = LOOKS.includes(requested as Look) ? (requested as Look) : "none";
 
-/** Fraction of the drawing-buffer resolution the scene is rendered at. */
+/**
+ * Fraction of the display resolution the canvas renders at. The scene and the
+ * post pass both run at this size; CSS scales the canvas up with nearest-
+ * neighbour filtering.
+ */
 export const RENDER_SCALE = 0.25;
