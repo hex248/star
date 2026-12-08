@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { startHum } from "@/components/audio/hum";
 import { SoundToggle } from "@/components/audio/SoundToggle";
+import { experience, now } from "@/components/scene/experience";
 
 /**
  * Black screen with an "enter" button over the scene. Entering starts the hum
@@ -28,6 +29,7 @@ export function EnterGate() {
             disabled={state !== "waiting"}
             onClick={() => {
               void startHum();
+              experience.enteredAt = now();
               setState("fading");
             }}
           >

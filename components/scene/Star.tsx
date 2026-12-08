@@ -1,10 +1,11 @@
 "use client";
 
-import { useFrame, useLoader } from "@react-three/fiber";
+import { type ThreeEvent, useFrame, useLoader } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { LOD, Mesh } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import { experience } from "./experience";
 import { createStarMaterial } from "./StarMaterial";
 
 const STAR_URL = "/models/star.glb";
@@ -48,5 +49,19 @@ export function Star() {
     if (ref.current) ref.current.rotation.y += delta * SPIN_SPEED;
   });
 
-  return <primitive ref={ref} object={lod} scale={STAR_SCALE} />;
+  useEffect(() => () => void (document.body.style.cursor = ""), []);
+
+  return (
+    <primitive
+      ref={ref}
+      object={lod}
+      scale={STAR_SCALE}
+      onClick={(e: ThreeEvent<MouseEvent>) => {
+        e.stopPropagation();
+        experience.starClicked = true;
+      }}
+      onPointerOver={() => (document.body.style.cursor = "pointer")}
+      onPointerOut={() => (document.body.style.cursor = "")}
+    />
+  );
 }

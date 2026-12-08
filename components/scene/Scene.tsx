@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { RENDER_SCALE } from "./look";
 import { PostPass } from "./PostPass";
 import { Star } from "./Star";
+import { Whisper } from "./Whisper";
 
 export default function Scene() {
   return (
@@ -20,6 +21,7 @@ export default function Scene() {
       <Suspense fallback={null}>
         <Star />
       </Suspense>
+      <Whisper />
       <PostPass />
     </Canvas>
   );
