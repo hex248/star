@@ -6,7 +6,7 @@ export const LOOKS = ["none", "vhs", "crt", "print"] as const;
 export type Look = (typeof LOOKS)[number];
 
 const requested = process.env.NEXT_PUBLIC_LOOK;
-export const LOOK: Look = LOOKS.includes(requested as Look) ? (requested as Look) : "none";
+export const LOOK: Look = LOOKS.includes(requested as Look) ? (requested as Look) : "vhs";
 
 /**
  * Fraction of the display resolution the canvas renders at. The scene and the

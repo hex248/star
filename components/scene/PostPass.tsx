@@ -67,19 +67,83 @@ vec3 glow(vec2 uv) {
   return sum / weights;
 }
 
+#if defined(LOOK_VHS)
+const mat3 RGB_TO_YIQ = mat3(0.299, 0.596, 0.211, 0.587, -0.274, -0.523, 0.114, -0.322, 0.312);
+const mat3 YIQ_TO_RGB = mat3(1.0, 1.0, 1.0, 0.956, -0.272, -1.106, 0.621, -0.647, 1.703);
+
+// Horizontal offset for this scanline: slow wobble, per-line jitter, a
+// tracking band that rolls up the screen, and head-switching noise at the
+// bottom edge.
+float vhsLineOffset(vec2 uv, float row, float t, out float band) {
+  float offset = (sin(uv.y * 11.0 + t * 1.3) + 0.5 * sin(uv.y * 29.0 - t * 2.1)) * 0.0012;
+  offset += (hash(vec2(row, floor(t * 24.0))) - 0.5) * 0.0025;
+
+  band = smoothstep(0.05, 0.0, abs(uv.y - fract(t * 0.06)));
+  offset += band * (hash(vec2(row, fract(t))) - 0.5) * 0.03;
+
+  float head = smoothstep(0.04, 0.0, uv.y);
+  offset += head * 0.025 * (0.5 + 0.5 * sin(row * 1.7 + t * 40.0));
+  return offset;
+}
+
+// Full-detail luma with chroma that is smeared and shifted to the right, the
+// way tape stores colour at a fraction of the luma bandwidth.
+vec3 vhsSample(vec2 uv) {
+  float px = 1.0 / uResolution.x;
+  float luma = (RGB_TO_YIQ * texture2D(uScene, uv).rgb).x;
+  vec2 chroma = vec2(0.0);
+  for (int i = 0; i < 4; i++) {
+    vec2 tap = uv - vec2((float(i) + 0.5) * px, 0.0);
+    chroma += (RGB_TO_YIQ * texture2D(uScene, tap).rgb).yz;
+  }
+  return max(YIQ_TO_RGB * vec3(luma, chroma / 4.0), 0.0);
+}
+#endif
+
 void main() {
-  vec3 color = texture2D(uScene, vUv).rgb;
-  color += glow(vUv) * uGlowStrength;
+  vec2 uv = vUv;
 
   #if defined(LOOK_VHS)
-    // TODO
+    float t = uTime;
+    float row = floor(vUv.y * uResolution.y);
+    float band;
+    uv.x += vhsLineOffset(vUv, row, t, band);
+    vec3 color = vhsSample(uv);
+  #else
+    vec3 color = texture2D(uScene, uv).rgb;
+  #endif
+
+  color += glow(uv) * uGlowStrength;
+
+  #if defined(LOOK_VHS)
+    // Washed-out tape tone: slightly desaturated, lifted blacks, cool shadows.
+    float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
+    color = mix(vec3(luma), color, 0.85);
+    color = color * 0.95 + vec3(0.0012, 0.0008, 0.002);
+
+    // Animated grain, stronger inside the tracking band.
+    float grain = hash(gl_FragCoord.xy + fract(t * 7.0) * 113.0) - 0.5;
+    color += grain * (0.005 + band * 0.04);
+
+    // Rare white dropout streaks across a single line.
+    float dropout = step(0.9993, hash(vec2(row, floor(t * 15.0))));
+    float streak = hash(vec2(floor(vUv.x * 12.0), row + floor(t * 15.0)));
+    color += dropout * streak * 0.35;
+
+    // Head-switching noise along the bottom edge.
+    color += smoothstep(0.03, 0.0, vUv.y) * hash(gl_FragCoord.xy + t) * 0.05;
+
+    // Soft vignette.
+    vec2 centred = vUv - 0.5;
+    color *= 1.0 - dot(centred, centred) * 0.6;
   #elif defined(LOOK_CRT)
     // TODO
   #elif defined(LOOK_PRINT)
     // TODO
   #endif
 
-  gl_FragColor = vec4(color, 1.0);
+  // Grain can push channels below zero, which the sRGB curve can't take.
+  gl_FragColor = vec4(max(color, 0.0), 1.0);
   #include <colorspace_fragment>
 }
 `;
