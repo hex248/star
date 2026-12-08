@@ -99,13 +99,13 @@ export function Star() {
     const material = starMaterial(lod);
     const clicks = experience.starClicks++;
 
-    experience.starClicked = true;
-    experience.flashAt = now();
+    experience.lastClickAt = now();
     addImpact(material, lod.worldToLocal(e.point.clone()), clock.elapsedTime);
     playSfx("chime", chimeBreakage(clicks));
     playSfx("crackle");
 
     if (clicks + 1 < SHATTER_CLICKS) return;
+    experience.shattered = true;
     playSfx("shatter");
     stopHum();
     document.body.style.cursor = "";

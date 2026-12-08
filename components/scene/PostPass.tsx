@@ -149,8 +149,8 @@ const FLASH_PEAK = 0.85;
 const FLASH_DECAY = 0.25;
 
 function flashAmount() {
-  if (experience.flashAt === null) return 0;
-  return FLASH_PEAK * Math.exp(-(now() - experience.flashAt) / FLASH_DECAY);
+  if (experience.lastClickAt === null) return 0;
+  return FLASH_PEAK * Math.exp(-(now() - experience.lastClickAt) / FLASH_DECAY);
 }
 
 /**
