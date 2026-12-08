@@ -19,6 +19,26 @@ const LOD_DISTANCE = 8;
 const SPIN_SPEED = 0.8;
 const STAR_SCALE = 0.6;
 
+/** Cents the chime drops per previous click, plus up to ± half that at random. */
+const BREAK_CENTS_PER_CLICK = 30;
+const MAX_DETUNE_CENTS = 1200;
+/** Warble depth added per previous click, in cents, up to a cap. */
+const WARBLE_CENTS_PER_CLICK = 6;
+const MAX_WARBLE_CENTS = 50;
+
+/**
+ * The chime goes further out of tune with every click, as if the star is
+ * being broken. The first click plays clean.
+ */
+function chimeBreakage(previousClicks: number) {
+  const drift = BREAK_CENTS_PER_CLICK * previousClicks;
+  const jitter = (Math.random() - 0.5) * drift;
+  return {
+    detune: -Math.min(MAX_DETUNE_CENTS, drift + jitter),
+    warble: Math.min(MAX_WARBLE_CENTS, WARBLE_CENTS_PER_CLICK * previousClicks),
+  };
+}
+
 export function Star() {
   const gltf = useLoader(GLTFLoader, STAR_URL, (loader) => {
     loader.setMeshoptDecoder(MeshoptDecoder);
@@ -61,7 +81,8 @@ export function Star() {
         e.stopPropagation();
         experience.starClicked = true;
         experience.flashAt = now();
-        playSfx("chime");
+        playSfx("chime", chimeBreakage(experience.starClicks++));
+        playSfx("crackle");
       }}
       onPointerOver={() => (document.body.style.cursor = "pointer")}
       onPointerOut={() => (document.body.style.cursor = "")}

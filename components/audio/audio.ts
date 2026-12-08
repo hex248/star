@@ -56,11 +56,33 @@ export function preload(url: string) {
   void load(url);
 }
 
+export type PlayOptions = {
+  volume?: number;
+  /** Pitch shift in cents (100 = one semitone). Also changes speed. */
+  detune?: number;
+  /** Depth in cents of a tape-style pitch wobble. */
+  warble?: number;
+};
+
+const WARBLE_HZ = 5.5;
+
 /** Plays a clip once, for scene events. */
-export async function play(url: string, volume = 1) {
+export async function play(url: string, { volume = 1, detune = 0, warble = 0 }: PlayOptions = {}) {
   const { context, master } = getContext();
   const source = context.createBufferSource();
   source.buffer = await load(url);
+  source.detune.value = detune;
+
+  if (warble > 0) {
+    const lfo = context.createOscillator();
+    lfo.frequency.value = WARBLE_HZ;
+    const depth = context.createGain();
+    depth.gain.value = warble;
+    lfo.connect(depth).connect(source.detune);
+    lfo.start();
+    source.addEventListener("ended", () => lfo.stop());
+  }
+
   const gain = context.createGain();
   gain.gain.value = volume;
   source.connect(gain).connect(master);
