@@ -1,6 +1,6 @@
 /**
- * Synthesises the crackle layered under the chime when the star is clicked,
- * and writes it to public/audio/crackle.mp3.
+ * Synthesises the crackle played when the star is clicked, and writes it to
+ * public/audio/crackle.mp3.
  *
  * A short grainy crunch, then random pops that thin out like settling embers.
  * Seeded, so rebuilding gives the same clip.

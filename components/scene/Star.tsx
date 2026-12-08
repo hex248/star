@@ -24,27 +24,8 @@ const LOD_DISTANCE = 8;
 const SPIN_SPEED = 0.8;
 const STAR_SCALE = 0.6;
 
-/** Cents the chime drops per previous click, plus up to ± half that at random. */
-const BREAK_CENTS_PER_CLICK = 30;
-const MAX_DETUNE_CENTS = 1200;
-/** Warble depth added per previous click, in cents, up to a cap. */
-const WARBLE_CENTS_PER_CLICK = 6;
-const MAX_WARBLE_CENTS = 50;
 /** Clicks it takes to shatter the star. */
 const SHATTER_CLICKS = 12;
-
-/**
- * The chime goes further out of tune with every click, as if the star is
- * being broken. The first click plays clean.
- */
-function chimeBreakage(previousClicks: number) {
-  const drift = BREAK_CENTS_PER_CLICK * previousClicks;
-  const jitter = (Math.random() - 0.5) * drift;
-  return {
-    detune: -Math.min(MAX_DETUNE_CENTS, drift + jitter),
-    warble: Math.min(MAX_WARBLE_CENTS, WARBLE_CENTS_PER_CLICK * previousClicks),
-  };
-}
 
 /** The material shared by every LOD level. */
 const starMaterial = (lod: LOD) => (lod.levels[0].object as Mesh).material as ShaderMaterial;
@@ -99,7 +80,6 @@ export function Star() {
 
     experience.lastClickAt = now();
     addImpact(material, lod.worldToLocal(e.point.clone()), clock.elapsedTime);
-    playSfx("chime", chimeBreakage(clicks));
     playSfx("crackle");
 
     if (clicks + 1 < SHATTER_CLICKS) return;

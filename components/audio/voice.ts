@@ -17,7 +17,7 @@ export function preloadVoice() {
 export async function speak(line: number) {
   hush();
   const id = ++request;
-  const stop = await play(url(line), { volume: VOICE_VOLUME });
+  const stop = await play(url(line), VOICE_VOLUME);
   // A newer line (or hush) came in while this one was loading.
   if (id !== request) stop(0);
   else stopCurrent = stop;
