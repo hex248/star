@@ -2,12 +2,12 @@
 
 import { type ThreeEvent, useFrame, useLoader } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
-import { LOD, Mesh } from "three";
+import { LOD, Mesh, type ShaderMaterial } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { playSfx } from "@/components/audio/sfx";
 import { experience, now } from "./experience";
-import { createStarMaterial } from "./StarMaterial";
+import { addImpact, createStarMaterial } from "./StarMaterial";
 
 const STAR_URL = "/models/star.glb";
 const STAR_COLOR = "#ff3d6e";
@@ -39,6 +39,9 @@ function chimeBreakage(previousClicks: number) {
   };
 }
 
+/** The material shared by every LOD level. */
+const starMaterial = (lod: LOD) => (lod.levels[0].object as Mesh).material as ShaderMaterial;
+
 export function Star() {
   const gltf = useLoader(GLTFLoader, STAR_URL, (loader) => {
     loader.setMeshoptDecoder(MeshoptDecoder);
@@ -67,7 +70,14 @@ export function Star() {
   useEffect(() => () => material.dispose(), [material]);
 
   useFrame((_, delta) => {
-    if (ref.current) ref.current.rotation.y += delta * SPIN_SPEED;
+    const lod = ref.current;
+    if (!lod) return;
+    lod.rotation.y += delta * SPIN_SPEED;
+    // Update now so the crack space matches this frame's spin.
+    lod.updateWorldMatrix(true, false);
+    const { uniforms } = starMaterial(lod);
+    uniforms.uWorldToStar.value.copy(lod.matrixWorld).invert();
+    uniforms.uNow.value = now();
   });
 
   useEffect(() => () => void (document.body.style.cursor = ""), []);
@@ -81,6 +91,8 @@ export function Star() {
         e.stopPropagation();
         experience.starClicked = true;
         experience.flashAt = now();
+        const lod = e.eventObject as LOD;
+        addImpact(starMaterial(lod), lod.worldToLocal(e.point.clone()), now());
         playSfx("chime", chimeBreakage(experience.starClicks++));
         playSfx("crackle");
       }}

@@ -1,14 +1,31 @@
-import { Color, ShaderMaterial } from "three";
+import { Color, Matrix4, ShaderMaterial, Vector3, Vector4 } from "three";
 import { sharedUniforms, sharedUniformsGlsl } from "./shared-uniforms";
 
+/** Most recent click impacts kept; older ones are overwritten. */
+const MAX_IMPACTS = 16;
+/** Crack radius around an impact, in star model units (tip radius is 1). */
+const CRACK_RADIUS = 0.5;
+/** Seconds for cracks to spread out to CRACK_RADIUS. */
+const CRACK_GROW = 0.25;
+/** Voronoi cells per model unit; sets the size of the crack pattern. */
+const CRACK_SCALE = 2.6;
+/** Crack line width, in cell-space distance. Wide enough to survive 1/4 res. */
+const CRACK_WIDTH = 0.16;
+
 const vertexShader = /* glsl */ `
+uniform mat4 uWorldToStar;
+
 varying vec3 vNormal;
 varying vec3 vViewPosition;
+varying vec3 vStarPosition;
 
 void main() {
   vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
   vViewPosition = -mvPosition.xyz;
   vNormal = normalize(normalMatrix * normal);
+  // Position in the star's own space (shared by every LOD level), so cracks
+  // stay put as it spins and line up across LOD swaps.
+  vStarPosition = (uWorldToStar * modelMatrix * vec4(position, 1.0)).xyz;
   gl_Position = projectionMatrix * mvPosition;
 }
 `;
@@ -17,9 +34,53 @@ const fragmentShader = /* glsl */ `
 ${sharedUniformsGlsl}
 uniform vec3 uColor;
 uniform vec3 uEmissive;
+uniform vec4 uImpacts[${MAX_IMPACTS}];
+uniform int uImpactCount;
+uniform float uNow;
 
 varying vec3 vNormal;
 varying vec3 vViewPosition;
+varying vec3 vStarPosition;
+
+vec3 hash3(vec3 p) {
+  p = vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6)));
+  return fract(sin(p) * 43758.5453);
+}
+
+// Distance to the nearest Voronoi cell border (approximated as F2 - F1).
+float voronoiEdge(vec3 p) {
+  vec3 cell = floor(p);
+  float f1 = 8.0;
+  float f2 = 8.0;
+  for (int z = -1; z <= 1; z++)
+  for (int y = -1; y <= 1; y++)
+  for (int x = -1; x <= 1; x++) {
+    vec3 neighbour = cell + vec3(x, y, z);
+    float d = length(neighbour + hash3(neighbour) - p);
+    if (d < f1) { f2 = f1; f1 = d; }
+    else if (d < f2) { f2 = d; }
+  }
+  return f2 - f1;
+}
+
+// 0..1 crack coverage at this point, from all impacts so far.
+float cracks(vec3 p) {
+  float reach = 0.0;
+  for (int i = 0; i < ${MAX_IMPACTS}; i++) {
+    if (i >= uImpactCount) break;
+    vec4 impact = uImpacts[i];
+    float grow = clamp((uNow - impact.w) / ${CRACK_GROW.toFixed(3)}, 0.0, 1.0);
+    float radius = ${CRACK_RADIUS.toFixed(3)} * (1.0 - pow(1.0 - grow, 3.0));
+    reach = max(reach, 1.0 - smoothstep(radius * 0.6, radius, distance(p, impact.xyz)));
+  }
+  if (reach <= 0.0) return 0.0;
+
+  vec3 q = p * ${CRACK_SCALE.toFixed(3)};
+  // Smoothly warp the cells so borders wander like cracks, not clean polygons.
+  q += 0.22 * sin(q.yzx * 3.1 + sin(q.zxy * 5.3));
+  float line = 1.0 - smoothstep(${(CRACK_WIDTH * 0.5).toFixed(3)}, ${CRACK_WIDTH.toFixed(3)}, voronoiEdge(q));
+  return line * reach;
+}
 
 void main() {
   vec3 n = normalize(vNormal);
@@ -37,6 +98,8 @@ void main() {
   // Self-lit term, brightest at the silhouette. Pushes the surface above 1.0
   // so the post pass picks it up as glow.
   color += uEmissive * (0.6 + 0.8 * rim);
+
+  color = mix(color, uColor * 0.03, cracks(vStarPosition));
   color = mix(color, vec3(1.0), uFlash);
 
   float fog = smoothstep(uFogNear, uFogFar, length(vViewPosition));
@@ -55,6 +118,20 @@ export function createStarMaterial(color: string, emission: number) {
       ...sharedUniforms,
       uColor: { value: new Color(color) },
       uEmissive: { value: new Color(color).multiplyScalar(emission) },
+      uWorldToStar: { value: new Matrix4() },
+      uImpacts: { value: Array.from({ length: MAX_IMPACTS }, () => new Vector4()) },
+      uImpactCount: { value: 0 },
+      uNow: { value: 0 },
     },
   });
+}
+
+/** Records a crack impact at `point`, given in the star's own space. */
+export function addImpact(material: ShaderMaterial, point: Vector3, time: number) {
+  const { uImpacts, uImpactCount } = material.uniforms;
+  // Running total, so slots cycle oldest-first once the array is full.
+  const total: number = material.userData.impactTotal ?? 0;
+  (uImpacts.value as Vector4[])[total % MAX_IMPACTS].set(point.x, point.y, point.z, time);
+  material.userData.impactTotal = total + 1;
+  uImpactCount.value = Math.min(MAX_IMPACTS, total + 1);
 }
