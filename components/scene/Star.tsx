@@ -5,7 +5,8 @@ import { useEffect, useMemo, useRef } from "react";
 import { LOD, Mesh } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import { experience } from "./experience";
+import { playSfx } from "@/components/audio/sfx";
+import { experience, now } from "./experience";
 import { createStarMaterial } from "./StarMaterial";
 
 const STAR_URL = "/models/star.glb";
@@ -59,6 +60,8 @@ export function Star() {
       onClick={(e: ThreeEvent<MouseEvent>) => {
         e.stopPropagation();
         experience.starClicked = true;
+        experience.flashAt = now();
+        playSfx("chime");
       }}
       onPointerOver={() => (document.body.style.cursor = "pointer")}
       onPointerOut={() => (document.body.style.cursor = "")}

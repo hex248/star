@@ -6,6 +6,8 @@
 export const experience = {
   enteredAt: null as number | null,
   starClicked: false,
+  /** Last time the star was clicked; drives the flash. */
+  flashAt: null as number | null,
 };
 
 export const now = () => performance.now() / 1000;

@@ -14,6 +14,7 @@ import {
   Vector2,
   WebGLRenderTarget,
 } from "three";
+import { experience, now } from "./experience";
 import { LOOK } from "./look";
 import { sharedUniforms, sharedUniformsGlsl } from "./shared-uniforms";
 
@@ -110,6 +111,8 @@ void main() {
   #endif
 
   color += glow(uv) * uGlowStrength;
+  // Faint pink lift across the whole frame while the star flashes.
+  color += uFlash * vec3(1.0, 0.25, 0.4) * 0.05;
 
   #if defined(LOOK_VHS)
     // Washed-out tape tone: slightly desaturated, lifted blacks, cool shadows.
@@ -140,6 +143,15 @@ void main() {
   #include <colorspace_fragment>
 }
 `;
+
+const FLASH_PEAK = 0.85;
+/** Exponential decay time constant; the flash is mostly gone after ~3x this. */
+const FLASH_DECAY = 0.25;
+
+function flashAmount() {
+  if (experience.flashAt === null) return 0;
+  return FLASH_PEAK * Math.exp(-(now() - experience.flashAt) / FLASH_DECAY);
+}
 
 /**
  * Takes over rendering: draws the scene into a target, then draws that target
@@ -206,6 +218,7 @@ export function PostPass() {
   // Priority > 0 disables R3F's automatic render, so this owns the frame.
   useFrame(({ scene, camera, clock }) => {
     sharedUniforms.uTime.value = clock.elapsedTime;
+    sharedUniforms.uFlash.value = flashAmount();
 
     gl.setRenderTarget(target);
     gl.clear();

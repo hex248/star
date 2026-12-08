@@ -51,6 +51,11 @@ function load(url: string) {
   return buffer;
 }
 
+/** Fetches and decodes a clip ahead of time, so its first play has no delay. */
+export function preload(url: string) {
+  void load(url);
+}
+
 /** Plays a clip once, for scene events. */
 export async function play(url: string, volume = 1) {
   const { context, master } = getContext();
