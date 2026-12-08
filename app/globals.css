@@ -19,7 +19,12 @@
 
 html,
 body {
-  height: 100%;
+  min-height: 100%;
+}
+
+/* The descent below the star stays shut until it breaks (see openDescent). */
+html:not([data-descent="open"]) {
+  overflow: hidden;
 }
 
 body {
@@ -39,6 +44,18 @@ a {
   position: fixed;
   inset: 0;
   background: #000;
+}
+
+/* Scroll height for the descent: the star's screen, then one per project.
+   The 3D canvas is fixed behind; clicks pass through to it. */
+.descent {
+  list-style: none;
+  margin-top: 100vh;
+  pointer-events: none;
+}
+
+.descent-section {
+  height: 100vh;
 }
 
 /* The canvas renders at RENDER_SCALE; upscale it as hard pixels. */

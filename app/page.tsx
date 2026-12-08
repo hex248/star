@@ -1,4 +1,5 @@
 import { EnterGate } from "@/components/EnterGate";
+import { ProjectSections } from "@/components/ProjectSections";
 import { SceneLoader } from "@/components/scene/SceneLoader";
 
 export default function Home() {
@@ -8,6 +9,7 @@ export default function Home() {
       <div className="scene" aria-hidden="true">
         <SceneLoader />
       </div>
+      <ProjectSections />
       <EnterGate />
     </main>
   );

@@ -1,9 +1,57 @@
 import { BufferGeometry, Float32BufferAttribute, Matrix3, type Matrix4, Vector2, Vector3 } from "three";
 
+/**
+ * Picks `count` fracture seeds spread evenly over a mesh, in star space XY.
+ * Up to half come from `impacts` (the click points), so areas hit hardest
+ * break around where they were hit; the rest are added by farthest-point
+ * sampling over the triangle centres. Seeding from triangles means every seed
+ * owns at least one triangle, so the fracture gives exactly `count` pieces.
+ */
+export function pickSeeds(geometry: BufferGeometry, toStar: Matrix4, impacts: Vector2[], count: number): Vector2[] {
+  const position = geometry.getAttribute("position");
+  const index = geometry.getIndex();
+  const triangleCount = (index ? index.count : position.count) / 3;
+  const p = new Vector3();
+  const candidates: Vector2[] = [];
+  for (let t = 0; t < triangleCount; t++) {
+    const c = new Vector2();
+    for (let k = 0; k < 3; k++) {
+      p.fromBufferAttribute(position, index ? index.getX(t * 3 + k) : t * 3 + k).applyMatrix4(toStar);
+      c.x += p.x / 3;
+      c.y += p.y / 3;
+    }
+    candidates.push(c);
+  }
+
+  // Snap impacts to their nearest triangle so each one owns a piece.
+  const snap = (v: Vector2) =>
+    candidates.reduce((best, c) => (c.distanceToSquared(v) < best.distanceToSquared(v) ? c : best));
+  const seeds = farthestPoints(impacts.map(snap), [], Math.min(impacts.length, Math.floor(count / 2)));
+  return farthestPoints(candidates, seeds, count - seeds.length);
+}
+
+/** Greedily adds the point farthest from those already chosen, `add` times. */
+function farthestPoints(pool: Vector2[], chosen: Vector2[], add: number): Vector2[] {
+  const result = [...chosen];
+  if (pool.length === 0 || add <= 0) return result;
+  const nearest = pool.map((c) => Math.min(Infinity, ...result.map((s) => c.distanceToSquared(s))));
+  for (let n = 0; n < add; n++) {
+    // First pick with nothing chosen yet: start from a random point.
+    let pick = result.length === 0 ? Math.floor(Math.random() * pool.length) : 0;
+    if (result.length > 0) nearest.forEach((d, i) => d > nearest[pick] && (pick = i));
+    const seed = pool[pick];
+    result.push(seed);
+    pool.forEach((c, i) => (nearest[i] = Math.min(nearest[i], c.distanceToSquared(seed))));
+  }
+  return result;
+}
+
 export type Piece = {
   geometry: BufferGeometry;
   /** Centre of the piece in star space; the geometry is centred on it. */
   centre: Vector3;
+  /** Distance from the centre to the farthest vertex, in star units. */
+  radius: number;
 };
 
 /**
@@ -57,10 +105,12 @@ export function fracture(geometry: BufferGeometry, toStar: Matrix4, seeds: Vecto
       centre.divideScalar(positions.length / 3);
 
       const local = positions.map((v, i) => v - centre.getComponent(i % 3));
+      let radius = 0;
+      for (let i = 0; i < local.length; i += 3) radius = Math.max(radius, Math.hypot(local[i], local[i + 1], local[i + 2]));
       const piece = new BufferGeometry();
       piece.setAttribute("position", new Float32BufferAttribute(local, 3));
       piece.setAttribute("normal", new Float32BufferAttribute(normals, 3));
       piece.setAttribute("aStarPosition", new Float32BufferAttribute(positions, 3));
-      return { geometry: piece, centre };
+      return { geometry: piece, centre, radius };
     });
 }

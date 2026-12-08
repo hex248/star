@@ -7,8 +7,10 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { stopHum } from "@/components/audio/hum";
 import { playSfx } from "@/components/audio/sfx";
+import { projects } from "@/content/projects";
 import { experience, now } from "./experience";
-import { fracture } from "./fracture";
+import { openDescent } from "./descent";
+import { fracture, pickSeeds } from "./fracture";
 import { type ShatterSource, Shards } from "./Shards";
 import { addImpact, createStarMaterial } from "./StarMaterial";
 
@@ -30,10 +32,6 @@ const WARBLE_CENTS_PER_CLICK = 6;
 const MAX_WARBLE_CENTS = 50;
 /** Clicks it takes to shatter the star. */
 const SHATTER_CLICKS = 12;
-/** Random fracture seeds on top of the click points, scattered within this
- * radius (the tips reach 1). */
-const RANDOM_SEEDS = 22;
-const SEED_RADIUS = 0.95;
 
 /**
  * The chime goes further out of tune with every click, as if the star is
@@ -109,21 +107,16 @@ export function Star() {
     playSfx("shatter");
     stopHum();
     document.body.style.cursor = "";
-    // Fracture seeds: every click point, so the most-hit areas break into
-    // smaller pieces, plus random ones across the star.
+    openDescent();
+
+    // One piece per project, broken around where it was hit. The biggest
+    // pieces go to the projects listed first.
     const { uImpacts, uImpactCount } = material.uniforms;
-    const seeds = (uImpacts.value as Vector4[]).slice(0, uImpactCount.value).map((v) => new Vector2(v.x, v.y));
-    for (let i = 0; i < RANDOM_SEEDS; i++) {
-      const r = SEED_RADIUS * Math.sqrt(Math.random());
-      const a = Math.random() * Math.PI * 2;
-      seeds.push(new Vector2(r * Math.cos(a), r * Math.sin(a)));
-    }
+    const impacts = (uImpacts.value as Vector4[]).slice(0, uImpactCount.value).map((v) => new Vector2(v.x, v.y));
     const mesh = lod.levels[0].object as Mesh;
-    setShattered({
-      pieces: fracture(mesh.geometry, mesh.matrix, seeds),
-      matrix: lod.matrix.clone(),
-      material,
-    });
+    const seeds = pickSeeds(mesh.geometry, mesh.matrix, impacts, projects.length);
+    const pieces = fracture(mesh.geometry, mesh.matrix, seeds).sort((a, b) => b.radius - a.radius);
+    setShattered({ pieces, projects, matrix: lod.matrixWorld.clone(), material });
   };
 
   if (shattered) return <Shards source={shattered} />;

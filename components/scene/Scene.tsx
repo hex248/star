@@ -2,6 +2,7 @@
 
 import { Canvas } from "@react-three/fiber";
 import { Suspense } from "react";
+import { CameraRig } from "./CameraRig";
 import { RENDER_SCALE } from "./look";
 import { PostPass } from "./PostPass";
 import { Star } from "./Star";
@@ -22,6 +23,7 @@ export default function Scene() {
         <Star />
       </Suspense>
       <Whisper />
+      <CameraRig />
       <PostPass />
     </Canvas>
   );
