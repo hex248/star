@@ -71,18 +71,14 @@ vec3 glow(vec2 uv) {
 const mat3 RGB_TO_YIQ = mat3(0.299, 0.596, 0.211, 0.587, -0.274, -0.523, 0.114, -0.322, 0.312);
 const mat3 YIQ_TO_RGB = mat3(1.0, 1.0, 1.0, 0.956, -0.272, -1.106, 0.621, -0.647, 1.703);
 
-// Horizontal offset for this scanline: slow wobble, per-line jitter, a
-// tracking band that rolls up the screen, and head-switching noise at the
-// bottom edge.
+// Horizontal offset for this scanline: slow wobble, per-line jitter and a
+// tracking band that rolls up the screen.
 float vhsLineOffset(vec2 uv, float row, float t, out float band) {
   float offset = (sin(uv.y * 11.0 + t * 1.3) + 0.5 * sin(uv.y * 29.0 - t * 2.1)) * 0.0012;
   offset += (hash(vec2(row, floor(t * 24.0))) - 0.5) * 0.0025;
 
   band = smoothstep(0.05, 0.0, abs(uv.y - fract(t * 0.06)));
-  offset += band * (hash(vec2(row, fract(t))) - 0.5) * 0.03;
-
-  float head = smoothstep(0.04, 0.0, uv.y);
-  offset += head * 0.025 * (0.5 + 0.5 * sin(row * 1.7 + t * 40.0));
+  offset += band * (hash(vec2(row, fract(t))) - 0.5) * 0.012;
   return offset;
 }
 
@@ -123,15 +119,12 @@ void main() {
 
     // Animated grain, stronger inside the tracking band.
     float grain = hash(gl_FragCoord.xy + fract(t * 7.0) * 113.0) - 0.5;
-    color += grain * (0.005 + band * 0.04);
+    color += grain * (0.005 + band * 0.012);
 
     // Rare white dropout streaks across a single line.
     float dropout = step(0.9993, hash(vec2(row, floor(t * 15.0))));
     float streak = hash(vec2(floor(vUv.x * 12.0), row + floor(t * 15.0)));
     color += dropout * streak * 0.35;
-
-    // Head-switching noise along the bottom edge.
-    color += smoothstep(0.03, 0.0, vUv.y) * hash(gl_FragCoord.xy + t) * 0.05;
 
     // Soft vignette.
     vec2 centred = vUv - 0.5;
