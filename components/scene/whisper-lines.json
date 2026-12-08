@@ -1,0 +1,14 @@
+[
+  { "text": "please, no", "say": "please... no." },
+  { "text": "PLEASE", "say": "please!", "speed": 0.9 },
+  { "text": "why are you doing this", "say": "why are you doing this?" },
+  { "text": "it hurts", "say": "it... hurts.", "speed": 0.75 },
+  { "text": "i was only glowing", "say": "i was only... glowing." },
+  { "text": "stop", "say": "stop.", "speed": 0.9 },
+  { "text": "i trusted you", "say": "i trusted... you.", "speed": 0.8 },
+  { "text": "i don't want to go dark", "say": "i don't want to go dark." },
+  { "text": "please. please.", "say": "please... please." },
+  { "text": "you don't have to", "say": "you don't have to." },
+  { "text": "i'm coming apart", "say": "i'm coming... apart.", "speed": 0.75 },
+  { "text": "goodbye", "say": "goodbye.", "speed": 0.7 }
+]

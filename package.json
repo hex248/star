@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "build:models": "bun scripts/build-star.ts",
-    "build:audio": "bun scripts/build-hum.ts && bun scripts/build-chime.ts && bun scripts/build-crackle.ts && bun scripts/build-shatter.ts"
+    "build:audio": "bun scripts/build-hum.ts && bun scripts/build-chime.ts && bun scripts/build-crackle.ts && bun scripts/build-shatter.ts",
+    "build:voice": "uv run -q scripts/build-voice.py"
   },
   "dependencies": {
     "@react-three/fiber": "^9.8.2",
