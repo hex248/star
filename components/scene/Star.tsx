@@ -15,6 +15,7 @@ const STAR_EMISSION = 0.3;
 const LOD_DISTANCE = 8;
 /** Radians per second around the vertical axis. */
 const SPIN_SPEED = 0.8;
+const STAR_SCALE = 0.6;
 
 export function Star() {
   const gltf = useLoader(GLTFLoader, STAR_URL, (loader) => {
@@ -47,5 +48,5 @@ export function Star() {
     if (ref.current) ref.current.rotation.y += delta * SPIN_SPEED;
   });
 
-  return <primitive ref={ref} object={lod} />;
+  return <primitive ref={ref} object={lod} scale={STAR_SCALE} />;
 }

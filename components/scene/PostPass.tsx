@@ -114,7 +114,7 @@ export function PostPass() {
         // Linear scene luminance above this bleeds into the glow.
         uGlowThreshold: { value: 0.08 },
         // Glow radius as a fraction of screen height.
-        uGlowRadius: { value: 0.14 },
+        uGlowRadius: { value: 0.085 },
         uGlowStrength: { value: 2.5 },
       },
       depthTest: false,
