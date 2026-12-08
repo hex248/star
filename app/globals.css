@@ -70,7 +70,8 @@ a {
   pointer-events: none;
 }
 
-.gate-button {
+/* Plain text buttons: the enter button and the sound toggle. */
+.text-button {
   font-family: var(--font-geist-mono), ui-monospace, monospace;
   font-size: 0.875rem;
   letter-spacing: 0.3em;
@@ -85,13 +86,27 @@ a {
 }
 
 /* Focus shows as full brightness, not an outline. */
-.gate-button:focus {
+.text-button:focus {
   outline: none;
 }
 
-.gate-button:hover,
-.gate-button:focus-visible {
+.text-button:hover,
+.text-button:focus-visible {
   opacity: 1;
+}
+
+.sound-toggle {
+  position: fixed;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  font-size: 0.75rem;
+  animation: fade-in 1.8s ease backwards;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
