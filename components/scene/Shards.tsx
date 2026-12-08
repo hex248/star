@@ -1,6 +1,6 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
+import { type ThreeEvent, useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import {
   type Group,
@@ -11,6 +11,7 @@ import {
   type ShaderMaterial,
   Vector3,
 } from "three";
+import { openProject } from "@/components/project-store";
 import { formatPeriod, type Project } from "@/content/projects";
 import { labelPlace, restingPlace } from "./descent";
 import { now } from "./experience";
@@ -162,29 +163,53 @@ export function Shards({ source }: { source: ShatterSource }) {
     });
   });
 
+  useEffect(() => () => void (document.body.style.cursor = ""), []);
+
+  // A landed piece, or its label, opens its project. Falling ones don't.
+  const handlers = (i: number): Handlers => ({
+    onClick: (e) => {
+      if (landedAt.current[i] === null) return;
+      e.stopPropagation();
+      document.body.style.cursor = "";
+      openProject(source.projects[i].slug);
+    },
+    onPointerOver: () => {
+      if (landedAt.current[i] !== null) document.body.style.cursor = "pointer";
+    },
+    onPointerOut: () => (document.body.style.cursor = ""),
+  });
+
   return (
     <>
       <group ref={group}>
         {source.pieces.map((piece, i) => (
-          <mesh key={i} geometry={piece.geometry} material={material} />
+          <mesh key={i} geometry={piece.geometry} material={material} {...handlers(i)} />
         ))}
       </group>
       {source.projects.map((project, i) => (
-        <ProjectLabel key={project.slug} project={project} index={i} landedAt={landedAt} />
+        <ProjectLabel key={project.slug} project={project} index={i} landedAt={landedAt} handlers={handlers(i)} />
       ))}
     </>
   );
 }
+
+type Handlers = {
+  onClick: (e: ThreeEvent<MouseEvent>) => void;
+  onPointerOver: () => void;
+  onPointerOut: () => void;
+};
 
 /** A project's title and date beside its piece, fading in once it lands. */
 function ProjectLabel({
   project,
   index,
   landedAt,
+  handlers,
 }: {
   project: Project;
   index: number;
   landedAt: React.RefObject<(number | null)[]>;
+  handlers: Handlers;
 }) {
   const title = useRef<Mesh>(null);
   const date = useRef<Mesh>(null);
@@ -241,6 +266,7 @@ function ProjectLabel({
           material={line.material}
           position={line.position}
           scale={line.scale}
+          {...handlers}
         />
       ))}
     </>

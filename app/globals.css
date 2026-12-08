@@ -131,3 +131,234 @@ a {
     transition-duration: 0.3s;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Project overlay: a project's details over the scene.
+   --------------------------------------------------------------------------- */
+
+/* The descent's scroll pauses while the overlay scrolls instead. */
+html[data-overlay="open"] {
+  overflow: hidden;
+}
+
+.tape {
+  --tape-fg: #ededed;
+  --tape-dim: #ededed99;
+  --tape-accent: #ff9fb8;
+  --tape-line: #ff9fb840;
+
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: clamp(0.75rem, 4vw, 3rem);
+  border: none;
+  background: transparent;
+  color: var(--tape-fg);
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.tape::backdrop {
+  background: rgb(0 0 0 / 0.78);
+}
+
+.tape[open] {
+  display: grid;
+  /* A bounded row, so the panel's max-height can resolve and its body scroll. */
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+}
+
+.tape-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(56rem, 100%);
+  max-height: 100%;
+  border: 1px solid var(--tape-line);
+  background: rgb(6 2 4 / 0.92);
+  animation: tape-in 0.28s steps(5) both;
+}
+
+/* Faint scanlines over the panel. */
+.tape-panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, transparent 0 2px, rgb(255 255 255 / 0.025) 2px 3px);
+}
+
+@keyframes tape-in {
+  0% {
+    opacity: 0;
+    transform: translateX(-6px) scaleY(0.96);
+  }
+  40% {
+    opacity: 0.6;
+    transform: translateX(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.tape-close {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  z-index: 1;
+  font-size: 0.75rem;
+}
+
+.tape-body {
+  /* Lets the body shrink inside the panel so it scrolls, not the dialog. */
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1.5rem 1.25rem 2rem;
+}
+
+.tape-title {
+  margin-bottom: 0.25rem;
+  color: var(--tape-accent);
+  font-size: clamp(1.5rem, 4vw, 2.25rem);
+  font-weight: 500;
+  line-height: 1.15;
+  /* A slight VHS colour fringe, kept crisp. */
+  text-shadow:
+    -1px 0 rgb(255 60 110 / 0.55),
+    1px 0 rgb(80 220 255 / 0.35);
+}
+
+.tape-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--tape-dim);
+}
+
+.tape-badge {
+  padding: 0 0.4em;
+  border: 1px solid var(--tape-line);
+  color: var(--tape-accent);
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.tape-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  margin-top: 0.75rem;
+}
+
+.tape a {
+  color: var(--tape-accent);
+  text-decoration: underline;
+  text-decoration-color: var(--tape-line);
+  text-underline-offset: 0.25em;
+}
+
+.tape a:hover,
+.tape a:focus-visible {
+  text-decoration-color: var(--tape-accent);
+  outline: none;
+}
+
+.tape-intro {
+  max-width: 68ch;
+  margin-top: 1.25rem;
+  text-wrap: pretty;
+}
+
+.tape-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 1.25rem;
+  list-style: none;
+}
+
+.tape-tags li {
+  padding: 0.1em 0.5em;
+  border: 1px solid var(--tape-line);
+  color: var(--tape-dim);
+  font-size: 0.75rem;
+}
+
+.tape-sections {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: 1rem;
+  margin-top: 1.75rem;
+}
+
+.tape-section {
+  padding: 1rem;
+  border: 1px solid var(--tape-line);
+}
+
+.tape h3 {
+  margin-bottom: 0.5rem;
+  color: var(--tape-accent);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.tape-section p + p {
+  margin-top: 0.75rem;
+}
+
+.tape-section ul {
+  padding-left: 1.1em;
+  list-style: "– ";
+}
+
+.tape code,
+.tape pre {
+  font-family: inherit;
+  color: var(--tape-accent);
+}
+
+.tape pre {
+  overflow-x: auto;
+  padding: 0.75rem;
+  background: rgb(255 255 255 / 0.04);
+}
+
+.tape-gallery {
+  margin-top: 2rem;
+}
+
+.tape-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 1rem;
+}
+
+.tape-grid img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--tape-line);
+}
+
+.tape-grid figcaption {
+  margin-top: 0.4rem;
+  color: var(--tape-dim);
+  font-size: 0.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tape-panel {
+    animation-duration: 0.01s;
+  }
+}

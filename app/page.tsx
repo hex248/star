@@ -1,4 +1,5 @@
 import { EnterGate } from "@/components/EnterGate";
+import { ProjectOverlay } from "@/components/ProjectOverlay";
 import { ProjectSections } from "@/components/ProjectSections";
 import { SceneLoader } from "@/components/scene/SceneLoader";
 
@@ -10,6 +11,7 @@ export default function Home() {
         <SceneLoader />
       </div>
       <ProjectSections />
+      <ProjectOverlay />
       <EnterGate />
     </main>
   );
