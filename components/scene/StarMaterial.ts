@@ -1,4 +1,4 @@
-import { Color, Matrix4, ShaderMaterial, Vector3, Vector4 } from "three";
+import { Color, DoubleSide, Matrix4, ShaderMaterial, Vector3, Vector4 } from "three";
 import { sharedUniforms, sharedUniformsGlsl } from "./shared-uniforms";
 
 /** Most recent click impacts kept; older ones are overwritten. */
@@ -16,6 +16,10 @@ const CRACK_GLOW = 1.4;
 
 const vertexShader = /* glsl */ `
 uniform mat4 uWorldToStar;
+#ifdef SHARD
+// Where this vertex sat on the intact star, so cracks stay put on the pieces.
+attribute vec3 aStarPosition;
+#endif
 
 varying vec3 vNormal;
 varying vec3 vViewPosition;
@@ -27,7 +31,11 @@ void main() {
   vNormal = normalize(normalMatrix * normal);
   // Position in the star's own space (shared by every LOD level), so cracks
   // stay put as it spins and line up across LOD swaps.
-  vStarPosition = (uWorldToStar * modelMatrix * vec4(position, 1.0)).xyz;
+  #ifdef SHARD
+    vStarPosition = aStarPosition;
+  #else
+    vStarPosition = (uWorldToStar * modelMatrix * vec4(position, 1.0)).xyz;
+  #endif
   gl_Position = projectionMatrix * mvPosition;
 }
 `;
@@ -38,7 +46,6 @@ uniform vec3 uColor;
 uniform vec3 uEmissive;
 uniform vec4 uImpacts[${MAX_IMPACTS}];
 uniform int uImpactCount;
-uniform float uNow;
 
 varying vec3 vNormal;
 varying vec3 vViewPosition;
@@ -71,7 +78,7 @@ float cracks(vec3 p) {
   for (int i = 0; i < ${MAX_IMPACTS}; i++) {
     if (i >= uImpactCount) break;
     vec4 impact = uImpacts[i];
-    float grow = clamp((uNow - impact.w) / ${CRACK_GROW.toFixed(3)}, 0.0, 1.0);
+    float grow = clamp((uTime - impact.w) / ${CRACK_GROW.toFixed(3)}, 0.0, 1.0);
     float radius = ${CRACK_RADIUS.toFixed(3)} * (1.0 - pow(1.0 - grow, 3.0));
     reach = max(reach, 1.0 - smoothstep(radius * 0.6, radius, distance(p, impact.xyz)));
   }
@@ -127,12 +134,26 @@ export function createStarMaterial(color: string, emission: number) {
       uWorldToStar: { value: new Matrix4() },
       uImpacts: { value: Array.from({ length: MAX_IMPACTS }, () => new Vector4()) },
       uImpactCount: { value: 0 },
-      uNow: { value: 0 },
     },
   });
 }
 
-/** Records a crack impact at `point`, given in the star's own space. */
+/**
+ * Material for the shattered pieces. Shares the star material's uniform
+ * objects (colour, cracks, flash, time) so both stay in sync, and draws both
+ * sides because the pieces are open shells.
+ */
+export function createShardMaterial(star: ShaderMaterial) {
+  return new ShaderMaterial({
+    vertexShader,
+    fragmentShader,
+    uniforms: star.uniforms,
+    defines: { SHARD: "" },
+    side: DoubleSide,
+  });
+}
+
+/** Records a crack impact at `point` (star space) at `time` (scene clock, as uTime). */
 export function addImpact(material: ShaderMaterial, point: Vector3, time: number) {
   const { uImpacts, uImpactCount } = material.uniforms;
   // Running total, so slots cycle oldest-first once the array is full.
