@@ -104,6 +104,7 @@ export function Star() {
 
     if (clicks + 1 < SHATTER_CLICKS) return;
     experience.shattered = true;
+    experience.shatteredAt = now();
     playSfx("shatter");
     stopHum();
     document.body.style.cursor = "";

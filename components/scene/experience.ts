@@ -10,6 +10,7 @@ export const experience = {
   /** Last time the star was clicked; drives the flash and the next whisper. */
   lastClickAt: null as number | null,
   shattered: false,
+  shatteredAt: null as number | null,
 };
 
 export const now = () => performance.now() / 1000;

@@ -13,7 +13,7 @@ import {
 } from "three";
 import { openProject } from "@/components/project-store";
 import { formatPeriod, type Project } from "@/content/projects";
-import { labelPlace, restingPlace } from "./descent";
+import { GRAVITY, labelPlace, restingPlace } from "./descent";
 import { now } from "./experience";
 import type { Piece } from "./fracture";
 import { createShardMaterial } from "./StarMaterial";
@@ -24,8 +24,7 @@ const POP_MIN = 0.2;
 const POP_MAX = 0.6;
 /** Small upward kick before gravity takes over. */
 const KICK_UP_MAX = 0.6;
-/** World units per second squared, and the fastest a piece falls. */
-const GRAVITY = 9;
+/** The fastest a piece falls, world units per second. */
 const TERMINAL_SPEED = 14;
 /** How hard a falling piece steers toward its resting place sideways. */
 const STEER = 6;

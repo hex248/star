@@ -8,6 +8,8 @@ import { Vector3 } from "three";
 
 /** World units between projects; about one screen at the camera's distance. */
 export const SPACING = 3.6;
+/** Pieces fall at this rate (world units/s²), and the camera falls with them. */
+export const GRAVITY = 9;
 /** Sideways offset of each piece from the centre line. */
 const SWAY = 0.55;
 /** How far a label sits from its piece, on the other side. */
