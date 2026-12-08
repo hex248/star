@@ -3,34 +3,22 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CanvasTexture, Color, LinearFilter, Mesh, PlaneGeometry, ShaderMaterial, Vector3 } from "three";
+import { hush, speak } from "@/components/audio/voice";
 import { experience, now } from "./experience";
+import lines from "./whisper-lines.json";
 
 /**
- * What the star whispers, by how many times it has been clicked. Each line
- * repeats until the next click; the last one repeats until it shatters.
+ * What the star says, by how many times it has been clicked (edit
+ * whisper-lines.json, then `bun run build:voice`). Each line is said once.
  */
-const LINES = [
-  "please, no",
-  "PLEASE",
-  "why are you doing this",
-  "it hurts",
-  "i was only glowing",
-  "stop",
-  "i trusted you",
-  "i don't want to go dark",
-  "please. please.",
-  "you don't have to",
-  "i'm coming apart",
-  "goodbye",
-];
+const LINES = lines.map((line) => line.text);
 
 /** Seconds after entering before the first whisper. */
 const FIRST_DELAY = 2;
 /** Seconds after a click before the next line starts. */
 const CLICK_DELAY = 0.35;
-/** Lifetime of one whisper, and the pause before it repeats. */
+/** How long a line's text stays on screen. */
 const LIFETIME = 3;
-const GAP = 2;
 const FADE_IN = 0.5;
 const FADE_OUT = 1.5;
 /** World-space height of the text plane; width follows the line's length. */
@@ -120,10 +108,10 @@ const smoothstep = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-/** The star pleading, a line per click, whispered out of it on a loop. */
+/** The star pleading: a line per click, shown and spoken once. */
 export function Whisper() {
   const ref = useRef<Mesh>(null);
-  const state = useRef({ line: -1, aspect: 1, cycle: -1, whispers: 0, direction: new Vector3() });
+  const state = useRef({ line: -1, aspect: 1, started: false, whispers: 0, hushed: false, direction: new Vector3() });
   // Random starting point in the direction sequence, so it varies per visit.
   const [phase] = useState(Math.random);
 
@@ -157,36 +145,39 @@ export function Whisper() {
     if (!mesh) return;
 
     const { enteredAt, lastClickAt, starClicks, shattered } = experience;
+    const s = state.current;
     if (enteredAt === null || shattered) {
+      if (shattered && !s.hushed) {
+        s.hushed = true;
+        hush();
+      }
       mesh.visible = false;
       return;
     }
 
-    const s = state.current;
     const line = Math.min(starClicks, LINES.length - 1);
     if (line !== s.line) {
       s.line = line;
-      s.cycle = -1;
+      s.started = false;
       s.aspect = writer.write(LINES[line]);
     }
 
     // The first line starts a little after entering; later ones right after
     // the click that prompted them.
     const origin = line === 0 || lastClickAt === null ? enteredAt + FIRST_DELAY : lastClickAt + CLICK_DELAY;
-    const elapsed = now() - origin;
-    const cycle = Math.floor(elapsed / (LIFETIME + GAP));
-    const age = elapsed - cycle * (LIFETIME + GAP);
+    const age = now() - origin;
 
-    if (elapsed >= 0 && cycle !== s.cycle) {
-      s.cycle = cycle;
+    if (age >= 0 && !s.started) {
+      s.started = true;
       // Within 60° of straight up. A golden-ratio sequence spreads successive
       // whispers evenly across the arc; plain random clumps on one side.
       const spread = (phase + s.whispers++ * GOLDEN_RATIO_FRACTION) % 1;
       const angle = Math.PI / 2 + (spread - 0.5) * ((Math.PI * 2) / 3);
       s.direction.set(Math.cos(angle), Math.sin(angle), 0);
+      void speak(line);
     }
 
-    const alive = elapsed >= 0 && age < LIFETIME;
+    const alive = age >= 0 && age < LIFETIME;
     mesh.visible = alive;
     if (!alive) return;
 

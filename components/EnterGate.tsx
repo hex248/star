@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { startHum } from "@/components/audio/hum";
 import { preloadSfx } from "@/components/audio/sfx";
+import { preloadVoice } from "@/components/audio/voice";
 import { SoundToggle } from "@/components/audio/SoundToggle";
 import { experience, now } from "@/components/scene/experience";
 
@@ -31,6 +32,7 @@ export function EnterGate() {
             onClick={() => {
               void startHum();
               preloadSfx();
+              preloadVoice();
               experience.enteredAt = now();
               setState("fading");
             }}

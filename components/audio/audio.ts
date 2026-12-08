@@ -66,7 +66,10 @@ export type PlayOptions = {
 
 const WARBLE_HZ = 5.5;
 
-/** Plays a clip once, for scene events. */
+/**
+ * Plays a clip once, for scene events. Returns a function that fades it out
+ * early.
+ */
 export async function play(url: string, { volume = 1, detune = 0, warble = 0 }: PlayOptions = {}) {
   const { context, master } = getContext();
   const source = context.createBufferSource();
@@ -87,6 +90,14 @@ export async function play(url: string, { volume = 1, detune = 0, warble = 0 }: 
   gain.gain.value = volume;
   source.connect(gain).connect(master);
   source.start();
+
+  return (fadeOut = 0.15) => {
+    const now = context.currentTime;
+    gain.gain.cancelScheduledValues(now);
+    gain.gain.setValueAtTime(gain.gain.value, now);
+    gain.gain.linearRampToValueAtTime(0, now + fadeOut);
+    source.stop(now + fadeOut);
+  };
 }
 
 type LoopOptions = {
