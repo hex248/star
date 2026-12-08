@@ -1,0 +1,506 @@
+/**
+ * Portfolio projects: the one source for the 3D descent, project overlays and
+ * the server-rendered layer (HTML, structured data, llms.txt).
+ *
+ * Imported from ob248.com's src/projects. Projects hidden there (flackie,
+ * shleep, watercooler) are left out. Media lives in public/projects/<slug>/.
+ *
+ * Text fields may use `[label](url)` links and `code` spans.
+ */
+
+export type ProjectKind = "professional" | "personal";
+
+/** "YYYY" or "YYYY-MM". */
+export type YearMonth = string;
+
+export type ProjectSection = {
+  heading: string;
+  paragraphs?: string[];
+  items?: string[];
+  /** Lines of a code block. */
+  code?: string[];
+};
+
+export type ProjectMedia = {
+  src: string;
+  caption: string;
+  /** Gallery heading when a project's media is split, e.g. MIZU's pre-production. */
+  group?: string;
+};
+
+export type Project = {
+  slug: string;
+  title: string;
+  /** One line, as on the project list. */
+  summary: string;
+  kind: ProjectKind;
+  period: { from: YearMonth; to?: YearMonth | "present" };
+  tags: string[];
+  icon: string;
+  links: { live?: string; source?: string };
+  intro: string[];
+  sections: ProjectSection[];
+  media: ProjectMedia[];
+};
+
+const media = (slug: string, items: [file: string, caption: string, group?: string][]): ProjectMedia[] =>
+  items.map(([file, caption, group]) => ({ src: `/projects/${slug}/${file}`, caption, ...(group && { group }) }));
+
+const PROJECTS: Project[] = [
+  {
+    slug: "enroly-cas-shield",
+    title: "Enroly CAS Shield",
+    summary:
+      "I work on CAS Shield as part of my full-time job at Enroly. It helps universities manage international student recruitment, compliance, admissions, and enrolment.",
+    kind: "professional",
+    period: { from: "2026-05", to: "present" },
+    tags: ["TypeScript", "Rust", "Lambda", "AWS DynamoDB", "PostgreSQL", "React", "Web"],
+    icon: "/projects/enroly-cas-shield/icon.svg",
+    links: { live: "https://www.enroly.com/platform/cas-shield" },
+    intro: [
+      "I work on CAS Shield as part of my full-time job at Enroly. It helps universities manage international student recruitment, compliance, admissions, and enrolment.",
+    ],
+    sections: [],
+    media: [],
+  },
+  {
+    slug: "factor-e",
+    title: "factor-e",
+    summary:
+      "Isometric factory sandbox prototype in C++/raylib with procedural worlds, tile building, inventory & tools.",
+    kind: "personal",
+    period: { from: "2025-08" },
+    tags: ["Game", "C++", "OpenGL", "CMake", "Pixel Art"],
+    icon: "/projects/factor-e/icon.svg",
+    links: { source: "https://github.com/hex248/factor-e" },
+    intro: [
+      '"factor-e" is an isometric factory sandbox prototype I built to learn C++ and [raylib](https://www.raylib.com/). Inspired by Minecraft and [Terrafactor](https://store.steampowered.com/app/3433610/Terrafactor/), it explores tile-based building, inventory management and procedural world generation.',
+    ],
+    sections: [
+      {
+        heading: "Key features",
+        items: [
+          "Isometric rendering with my own pixel art",
+          "Procedural world generation using Perlin noise",
+          "Simple tile place/destroy loop",
+          "Basic inventory and tool system",
+          "Dev/debug overlay",
+          "Cross-platform builds (Windows + Linux)",
+          "Status: active prototype",
+        ],
+      },
+      {
+        heading: "Technologies",
+        items: ["C++", "raylib (OpenGL)", "CMake", "Perlin noise generation", "Aseprite", "Engine-less game development"],
+      },
+    ],
+    media: media("factor-e", [
+      ["world-gen.gif", "World generation"],
+      ["pixel-art.png", "Pixel art"],
+      ["place-destroy.gif", "Place/destroy loop"],
+      ["debug-overlay.gif", "Dev/debug overlay"],
+    ]),
+  },
+  {
+    slug: "fonts",
+    title: "fonts.ob248.com",
+    summary: "A lightweight site for browsing and using my go-to fonts.",
+    kind: "personal",
+    period: { from: "2026-02" },
+    tags: ["Web", "Typography", "Hono", "HTML", "Bun"],
+    icon: "/projects/fonts/icon.svg",
+    links: { live: "https://fonts.ob248.com" },
+    intro: [
+      "fonts.ob248.com is a lightweight site for browsing and using my go-to fonts. It simplifies the importing process for .woff2, .ttf, and .otf fonts on the web.",
+    ],
+    sections: [],
+    media: media("fonts", [["page.png", "Fonts page"]]),
+  },
+  {
+    slug: "gitchunker",
+    title: "gitchunker",
+    summary: "A small C++ CLI utility for splitting large files into numbered chunks and reconstructing them later.",
+    kind: "personal",
+    period: { from: "2026-03" },
+    tags: ["C++", "CLI", "File Utilities"],
+    icon: "/projects/gitchunker/icon.svg",
+    links: { source: "https://github.com/hex248/GitChunker" },
+    intro: ["gitchunker is a small C++ CLI utility for splitting large files into numbered chunks and reconstructing them later."],
+    sections: [
+      {
+        heading: "What it does",
+        items: [
+          "`chunk` splits one or more files into `<filename>.chunks/` directories.",
+          "`dechunk` (or `unchunk`) rebuilds files from chunk directories.",
+          "Chunk files are named with zero-padded names like `001`, `002`, and so on.",
+          "Files can be re-chunked. Existing chunk directories are deleted before chunking.",
+        ],
+      },
+      {
+        heading: "Why?",
+        paragraphs: [
+          "gitchunker makes it possible to commit large files to git by splitting them into smaller chunks, so you can keep them in version control without enabling Git LFS.",
+        ],
+      },
+      { heading: "Build", code: ["g++ gitchunker.cpp -o gitchunker"] },
+      { heading: "Usage", code: ["./gitchunker chunk <files>", "./gitchunker dechunk <chunk_dirs>"] },
+      {
+        heading: "Examples",
+        paragraphs: [
+          "Chunk files with `./gitchunker chunk image.jpg video.mp4`. This creates `image.jpg.chunks/` and `video.mp4.chunks/`.",
+          "Rebuild them with `./gitchunker dechunk image.jpg.chunks video.mp4.chunks`.",
+        ],
+      },
+      {
+        heading: "Notes",
+        items: [
+          "Current chunk size is 1 MiB.",
+          "To use system-wide, copy the binary to `~/.local/bin/` or `/usr/bin/` and run as `gitchunker`.",
+        ],
+      },
+    ],
+    media: [],
+  },
+  {
+    slug: "glimpse",
+    title: "glimpse",
+    summary: "Simple social media app inspired by early Instagram.",
+    kind: "personal",
+    period: { from: "2025-05" },
+    tags: ["Web", "React", "TypeScript", "PostgreSQL", "Blob Storage", "Databases", "OAuth2"],
+    icon: "/projects/glimpse/icon.svg",
+    links: { live: "https://glimpse.ob248.com", source: "https://github.com/hex248/glimpse" },
+    intro: [
+      '"glimpse" is a full-stack social app for sharing photos with friends and building real community. Early Instagram and tumblr were huge inspirations, no influencers and brands, just keeping up with your friends and family. Sign in with Google, and immediately access a dynamic feed, view and comment on posts. Choose your profile colour, and enable push notifications for new posts, comments, and friend requests.',
+    ],
+    sections: [
+      {
+        heading: "Key features",
+        items: [
+          "Photo uploads with caption and cropping function",
+          "User profiles with customisable colour themes",
+          "Dynamic, server-rendered feed of friends' photos",
+          "Commenting on posts",
+          "User search",
+          "Push notifications",
+        ],
+      },
+      {
+        heading: "Technologies",
+        items: [
+          "Next.js + TypeScript",
+          "Prisma ORM + PostgreSQL",
+          "Tailwind CSS",
+          "Google OAuth with NextAuth.js",
+          "Web Push API",
+          "Next.js server-side rendering and API routes",
+          "Progressive Web App (PWA)",
+        ],
+      },
+    ],
+    media: media("glimpse", [
+      ["feed.png", "Feed view"],
+      ["crop.png", "Share - write a caption + crop"],
+      ["comments.png", "Comments and interactions"],
+      ["profile.png", "Profile (custom colours)"],
+      ["settings.png", "Settings"],
+      ["search.png", "User search and discovery"],
+    ]),
+  },
+  {
+    slug: "good-morning",
+    title: "good morning!",
+    summary: "An app for couples or friends to share daily notices with songs and photos",
+    kind: "personal",
+    period: { from: "2025-10" },
+    tags: ["Web", "React", "TypeScript", "Go", "PostgreSQL", "AWS S3", "Databases", "OAuth2", "Spotify API"],
+    icon: "/projects/good-morning/icon.png",
+    links: { source: "https://github.com/hex248/good-morning" },
+    intro: [
+      '"good morning!" is a web app I built to help couples or friends share daily notices, songs, and photos with each other. It features a simple and intuitive interface for sending and receiving messages, along with support for photo attachments. The app is built with React and TypeScript on the frontend, and Go with PostgreSQL on the backend. Media files are stored securely using Cloudflare R2 (AWS S3).',
+    ],
+    sections: [
+      {
+        heading: "Key features",
+        items: [
+          "Create daily notices with photos and Spotify songs",
+          "Simple user interface",
+          "Google OAuth2 authentication for user accounts",
+        ],
+      },
+      {
+        heading: "Technologies",
+        items: [
+          "React",
+          "TypeScript",
+          "Go",
+          "PostgreSQL",
+          "Cloudflare R2 (AWS S3)",
+          "Spotify API",
+          "OAuth2 Authentication",
+          "Progressive Web App (PWA)",
+        ],
+      },
+    ],
+    media: media("good-morning", [
+      ["notice.png", "Notice from partner"],
+      ["no-notice.png", "No notice from partner"],
+      ["create-notice.png", "Create notice"],
+      ["login-with-google.png", "Login with Google"],
+      ["partner-pairing.png", "Partner pairing"],
+      ["me.png", "'Me' page"],
+    ]),
+  },
+  {
+    slug: "mizu",
+    title: "MIZU",
+    summary: "A discord bot card trading and collection game. (Currently inactive, 4000+ players)",
+    kind: "personal",
+    period: { from: "2021", to: "2024" },
+    tags: ["Node.js", "TypeScript", "PostgreSQL", "AWS S3", "Discord API", "Database"],
+    icon: "/projects/mizu/icon.svg",
+    links: {},
+    intro: [
+      "I led a four-person team to create MIZU, a popular anime trading card game on Discord. In this role, I was responsible for the full lifecycle of the application: designing the core architecture, building the application with Node.js and TypeScript, and deploying it on a self-managed VPS. We successfully scaled to serve over 4,000 players. Although MIZU is no longer active, it was a significant experience in leading a team and scaling a live application.",
+    ],
+    sections: [
+      {
+        heading: "Technologies",
+        items: ["Node.js", "TypeScript", "Express.js", "Discord.js", "PostgreSQL", "AWS S3"],
+      },
+    ],
+    media: media("mizu", [
+      ["card.png", "Card (Large image)", "Gameplay"],
+      ["card-fighter.png", "Card (Fighter)", "Gameplay"],
+      ["card-details.png", "Card (Details)", "Gameplay"],
+      ["collection1.png", "Collection", "Gameplay"],
+      ["collection2.png", "Collection with sorting and filtering", "Gameplay"],
+      ["current-trade.png", "Ongoing Trade", "Gameplay"],
+      ["complete-trade.png", "Completed Trade", "Gameplay"],
+      ["forage.png", "Forage", "Gameplay"],
+      ["inventory.png", "Inventory", "Gameplay"],
+      ["quests.png", "Quests", "Gameplay"],
+      ["forage-design.png", "Forage Design", "Pre-Production"],
+      ["forage-locations.png", "Forage Locations", "Pre-Production"],
+      ["quests-planning.png", "Quests Planning", "Pre-Production"],
+      ["update-planning.png", "Update Management", "Pre-Production"],
+      ["pack-planning.png", "Pack System", "Pre-Production"],
+    ]),
+  },
+  {
+    slug: "prayerbud",
+    title: "PrayerBud",
+    summary: "A faith-based social platform facilitating sharing of support and prayers within communities.",
+    kind: "professional",
+    period: { from: "2025-02", to: "2026-05" },
+    tags: ["Web", "React", "TypeScript", "PostgreSQL", "OAuth2", "Databases"],
+    icon: "/projects/prayerbud/icon.svg",
+    links: { live: "https://prayerbud.co.uk" },
+    intro: [
+      "Pray Together and Grow Together: Join a diverse community of individuals from around the world who are passionate about prayer and spiritual growth. Create and share prayer requests with your PrayerBud community who are ready to offer support, encouragement, and heartfelt prayers.",
+      "For prayer teams or churches, the app offers a streamlined way to manage and organise prayer requests, ensuring that no request goes unnoticed.",
+    ],
+    sections: [
+      {
+        heading: "Key features",
+        items: [
+          "Create and manage prayer networks",
+          "Manage prayer communities",
+          "Intimate engagement with friends and family",
+          "Admin dashboard for managing users and user content",
+          "Responsive design for mobile and desktop",
+        ],
+      },
+      { heading: "Technologies", items: ["Next.js", "React", "TypeScript", "PostgreSQL", "Node.js"] },
+    ],
+    media: media("prayerbud", [
+      ["pre-login.png", "Front page / pre-login"],
+      ["post-login.png", "Post-login"],
+      ["create-network.png", "Create Network"],
+      ["welcome-to-network.png", "Welcome to your Network"],
+      ["prayer-card.png", "Create Prayer Card"],
+      ["dashboard.png", "Admin Dashboard"],
+    ]),
+  },
+  {
+    slug: "sprint",
+    title: "Sprint",
+    summary: "A simple project management tool for developers. Born out of frustration with Jira.",
+    kind: "personal",
+    period: { from: "2025-12", to: "present" },
+    tags: ["Web", "React", "TypeScript", "Tauri", "PostgreSQL", "Databases", "Bun"],
+    icon: "/projects/sprint/icon.svg",
+    links: { live: "https://sprintpm.org", source: "https://github.com/hex248/sprint" },
+    intro: [
+      "Sprint is a lightweight, self-hostable project management tool built for developers who want simplicity over complexity. Frustrated with bloated tools like Jira, I created Sprint to focus on what matters: tracking tasks within organisations and projects without the overhead. Deploy it on your own infrastructure for full control over your data, and access it via the web or as a native desktop application via Tauri.",
+    ],
+    sections: [
+      {
+        heading: "Key features",
+        items: [
+          "Organisation and project management",
+          "Issue creation with titles and descriptions",
+          "Issue assignment to team members",
+          "Time tracking with start, pause, and resume timers",
+          "Sprint management with date ranges",
+          "Customisable issue statuses per organisation",
+          "Resizable split-pane interface",
+          "Role-based access: owner, admin, member",
+          "Avatar uploads with S3 storage",
+          "Native desktop app via Tauri",
+        ],
+      },
+      {
+        heading: "Technologies",
+        items: [
+          "React + TypeScript (frontend)",
+          "Bun.serve + Drizzle ORM (backend)",
+          "PostgreSQL",
+          "Tailwind + shadcn/ui",
+          "Tauri (desktop)",
+          "S3 file storage (avatars)",
+        ],
+      },
+      {
+        heading: "Architecture",
+        paragraphs: [
+          "Sprint uses a monorepo structure with three packages: a shared package containing database schemas and types, a Bun.serve API with Drizzle ORM and auth middleware, and a React frontend that runs as a web app or is bundled as a native desktop application with Tauri.",
+        ],
+      },
+    ],
+    media: media("sprint", [
+      ["landing-1.png", "Landing - 1"],
+      ["landing-light-1.png", "Landing (light) - 1"],
+      ["selected-issue.png", "Main interface - issues list and detail pane"],
+      ["filter-status.png", "Filter status"],
+      ["create-issue.png", "Create issue"],
+      ["sprints.png", "Sprints"],
+      ["account-settings.png", "Account settings"],
+      ["organisations-edit.png", "Organisation edit"],
+      ["organisations-projects-settings.png", "Organisation projects settings"],
+      ["organisations-issues-settings.png", "Organisation issues settings"],
+      ["organisations-features-settings.png", "Organisation features settings"],
+    ]),
+  },
+  {
+    slug: "tsos",
+    title: "The Shape of Sound",
+    summary: "A practice-led project exploring a visual approach to audio synthesis through interactive shape manipulation.",
+    kind: "personal",
+    period: { from: "2026-04" },
+    tags: ["Web", "React", "TypeScript", "Music", "Audio Synthesis", "3D"],
+    icon: "/projects/tsos/icon.svg",
+    links: { live: "https://tsos.ob248.com", source: "https://github.com/hex248/tsos" },
+    intro: [
+      "The Shape of Sound is a practice-led project exploring a visual approach to audio synthesis through interactive shape manipulation.",
+    ],
+    sections: [
+      {
+        heading: "What is the problem?",
+        paragraphs: [
+          "Beginner producers are overwhelmed with buttons and dials, without any explanation. They must learn complex concepts before getting started with creative expression, causing friction and fatigue.",
+          "Experienced Producers often find themselves in a creative rut, using the same presets and settings without exploring new possibilities. The abundance of options can lead to decision paralysis, hindering creativity and experimentation.",
+        ],
+      },
+      {
+        heading: "What is the solution?",
+        paragraphs: [
+          "The Shape of Sound provides a visual interface that translates audio parameters into interactive shapes, making the process more accessible and engaging for beginners.",
+          "For experienced producers, it offers a fresh perspective on sound design, encouraging exploration and creativity by visualizing audio parameters in an intuitive way.",
+        ],
+      },
+      {
+        heading: "Features",
+        items: [
+          "Visual representation of audio parameters as shapes",
+          "Play notes directly on your keyboard",
+          "Interactive manipulation of shapes to control sound",
+          "Real-time audio synthesis and feedback",
+          "Export functionality for saving creations",
+        ],
+      },
+      { heading: "Stack", items: ["React", "TypeScript", "Web Audio API", "Tone.js", "Three.js", "Vite"] },
+    ],
+    media: [],
+  },
+  {
+    slug: "wiskatron",
+    title: "Wiskatron",
+    summary: "Spotify listening activity with dynamic visuals",
+    kind: "personal",
+    period: { from: "2024-02" },
+    tags: ["Web", "React", "TypeScript", "Spotify API", "OAuth2"],
+    icon: "/projects/wiskatron/icon.svg",
+    links: { source: "https://github.com/hex248/wiskatron" },
+    intro: ["Spotify listening activity web app with dynamic visuals, built with Next.js."],
+    sections: [
+      {
+        heading: "Key features",
+        items: [
+          "Live fetch from Spotify API",
+          "OAuth 2.0 authentication",
+          "Dynamic colour palette extraction",
+          "Smooth song transitions",
+        ],
+      },
+      {
+        heading: "Technologies",
+        items: [
+          "Next.js + TypeScript",
+          "Spotify API",
+          "OAuth 2.0 with fastify",
+          "Next.js server-side rendering and API routes",
+          "Colour palette extraction with node-vibrant",
+        ],
+      },
+    ],
+    media: media("wiskatron", [
+      ["1.png", "Example 1"],
+      ["2.png", "Example 2"],
+      ["3.png", "Example 3"],
+      ["4.png", "Example 4"],
+      ["5.png", "Example 5"],
+      ["6.png", "Example 6"],
+    ]),
+  },
+];
+
+/** Newest first, by start date (as on ob248.com). */
+export const projects: readonly Project[] = [...PROJECTS].sort((a, b) => b.period.from.localeCompare(a.period.from));
+
+export const projectBySlug = (slug: string) => projects.find((p) => p.slug === slug);
+
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+const parts = (value: YearMonth) => {
+  const [year, month] = value.split("-");
+  return { year, month: month ? MONTHS[Number(month) - 1] : undefined };
+};
+
+/**
+ * Display label for a period, matching ob248.com: "August 2025",
+ * "May 2026 - Present", "February 2025 - May 2026", "2021 - 2024".
+ */
+export function formatPeriod({ from, to }: Project["period"]): string {
+  const start = parts(from);
+  const startLabel = [start.month, start.year].filter(Boolean).join(" ");
+  if (!to) return startLabel;
+  if (to === "present") return `${startLabel} - Present`;
+  const end = parts(to);
+  // Same year with months: "February - June 2023".
+  if (start.month && end.month && start.year === end.year) return `${start.month} - ${end.month} ${end.year}`;
+  return `${startLabel} - ${[end.month, end.year].filter(Boolean).join(" ")}`;
+}
