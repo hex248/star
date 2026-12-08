@@ -15,3 +15,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Dev server
+
+The user keeps `bun run dev` running and watches changes through hot reload.
+
+- Never kill Node/Next processes (`pkill`, `kill`, etc.). `next dev` runs as `next-server`, so broad patterns kill it.
+- Don't start other servers or run `next build` to check work. Use `bunx tsc --noEmit` and `bun run lint`, and verify visually against the user's running dev server.
