@@ -9,4 +9,4 @@ const requested = process.env.NEXT_PUBLIC_LOOK;
 export const LOOK: Look = LOOKS.includes(requested as Look) ? (requested as Look) : "none";
 
 /** Fraction of the drawing-buffer resolution the scene is rendered at. */
-export const RENDER_SCALE = 0.5;
+export const RENDER_SCALE = 0.25;
