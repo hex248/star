@@ -10,7 +10,9 @@ const CRACK_GROW = 0.25;
 /** Voronoi cells per model unit; sets the size of the crack pattern. */
 const CRACK_SCALE = 2.6;
 /** Crack line width, in cell-space distance. Wide enough to survive 1/4 res. */
-const CRACK_WIDTH = 0.16;
+const CRACK_WIDTH = 0.13;
+/** Brightness of the light leaking through the cracks; above 1 blooms. */
+const CRACK_GLOW = 1.4;
 
 const vertexShader = /* glsl */ `
 uniform mat4 uWorldToStar;
@@ -99,7 +101,11 @@ void main() {
   // so the post pass picks it up as glow.
   color += uEmissive * (0.6 + 0.8 * rim);
 
-  color = mix(color, uColor * 0.03, cracks(vStarPosition));
+  // Cracks leak light from inside: hot pink-white, bright enough to bloom,
+  // with a slow uneven flicker.
+  float flicker = 0.85 + 0.15 * sin(uTime * 7.0 + dot(vStarPosition, vec3(13.0, 7.0, 5.0)));
+  vec3 leak = vec3(1.0, 0.45, 0.6) * ${CRACK_GLOW.toFixed(2)} * flicker;
+  color = mix(color, leak, cracks(vStarPosition));
   color = mix(color, vec3(1.0), uFlash);
 
   float fog = smoothstep(uFogNear, uFogFar, length(vViewPosition));
