@@ -5,14 +5,10 @@
  * [LOOP_START, LOOP_START + LOOP_SECONDS] on repeat is seamless. The padding
  * around that window absorbs MP3 encoder delay; see HUM_LOOP in the app.
  *
- * Run: bun run build:audio (needs ffmpeg with libmp3lame)
+ * Run: bun run build:audio
  */
-import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import path from "node:path";
+import { normalise, SAMPLE_RATE, writeMp3 } from "./audio-utils";
 
-const SAMPLE_RATE = 44100;
 const LOOP_SECONDS = 4;
 const TOTAL_SECONDS = 6;
 
@@ -56,41 +52,7 @@ function synth(): Float32Array {
     out[i] = tone * breath + hiss[i % loop] * HISS_GAIN;
   }
 
-  const max = out.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
-  for (let i = 0; i < total; i++) out[i] = (out[i] / max) * PEAK;
-  return out;
+  return normalise(out, PEAK);
 }
 
-function wav(samples: Float32Array): Buffer {
-  const data = Buffer.alloc(samples.length * 2);
-  samples.forEach((s, i) => data.writeInt16LE(Math.round(s * 32767), i * 2));
-  const header = Buffer.alloc(44);
-  header.write("RIFF", 0);
-  header.writeUInt32LE(36 + data.length, 4);
-  header.write("WAVEfmt ", 8);
-  header.writeUInt32LE(16, 16);
-  header.writeUInt16LE(1, 20); // PCM
-  header.writeUInt16LE(1, 22); // mono
-  header.writeUInt32LE(SAMPLE_RATE, 24);
-  header.writeUInt32LE(SAMPLE_RATE * 2, 28);
-  header.writeUInt16LE(2, 32);
-  header.writeUInt16LE(16, 34);
-  header.write("data", 36);
-  header.writeUInt32LE(data.length, 40);
-  return Buffer.concat([header, data]);
-}
-
-const tmp = mkdtempSync(path.join(tmpdir(), "hum-"));
-const wavPath = path.join(tmp, "hum.wav");
-const out = path.resolve("public", "audio", "hum.mp3");
-mkdirSync(path.dirname(out), { recursive: true });
-writeFileSync(wavPath, wav(synth()));
-
-const result = spawnSync(
-  "ffmpeg",
-  ["-y", "-loglevel", "error", "-i", wavPath, "-codec:a", "libmp3lame", "-b:a", "96k", out],
-  { stdio: "inherit" },
-);
-rmSync(tmp, { recursive: true, force: true });
-if (result.status !== 0) process.exit(result.status ?? 1);
-console.log(`wrote ${path.relative(process.cwd(), out)}`);
+writeMp3("hum", synth());
