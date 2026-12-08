@@ -22,6 +22,15 @@ body {
   min-height: 100%;
 }
 
+/* The page still scrolls (it drives the descent), but without a visible bar. */
+html {
+  scrollbar-width: none;
+}
+
+html::-webkit-scrollbar {
+  display: none;
+}
+
 /* The descent below the star stays shut until it breaks (see openDescent). */
 html:not([data-descent="open"]) {
   overflow: hidden;
