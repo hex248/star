@@ -56,14 +56,31 @@ export function preload(url: string) {
   void load(url);
 }
 
+const reversed = new Map<string, Promise<AudioBuffer>>();
+
+/** A clip's buffer played backwards, like rewinding tape. Cached. */
+function loadReversed(url: string) {
+  let buffer = reversed.get(url);
+  if (!buffer) {
+    buffer = load(url).then((forward) => {
+      const { context } = getContext();
+      const backward = context.createBuffer(forward.numberOfChannels, forward.length, forward.sampleRate);
+      for (let c = 0; c < forward.numberOfChannels; c++) backward.copyToChannel(forward.getChannelData(c).slice().reverse(), c);
+      return backward;
+    });
+    reversed.set(url, buffer);
+  }
+  return buffer;
+}
+
 /**
- * Plays a clip once, for scene events. Returns a function that fades it out
- * early.
+ * Plays a clip once, for scene events, optionally backwards. Returns a
+ * function that fades it out early.
  */
-export async function play(url: string, volume = 1) {
+export async function play(url: string, volume = 1, { reverse = false } = {}) {
   const { context, master } = getContext();
   const source = context.createBufferSource();
-  source.buffer = await load(url);
+  source.buffer = await (reverse ? loadReversed(url) : load(url));
 
   const gain = context.createGain();
   gain.gain.value = volume;
