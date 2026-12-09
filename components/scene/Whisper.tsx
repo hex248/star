@@ -3,7 +3,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { type Mesh, PlaneGeometry, type ShaderMaterial, Vector3 } from "three";
-import { hush, speak } from "@/components/audio/voice";
+import { hush, speak, whisperClip } from "@/components/audio/voice";
 import { experience, now } from "./experience";
 import { createTextMaterial, createTextWriter } from "./text-texture";
 import lines from "./whisper-lines.json";
@@ -95,7 +95,7 @@ export function Whisper() {
       const spread = (phase + s.whispers++ * GOLDEN_RATIO_FRACTION) % 1;
       const angle = Math.PI / 2 + (spread - 0.5) * ((Math.PI * 2) / 3);
       s.direction.set(Math.cos(angle), Math.sin(angle), 0);
-      void speak(line);
+      void speak(whisperClip(line));
     }
 
     const alive = age >= 0 && age < LIFETIME;

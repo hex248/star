@@ -4,6 +4,7 @@ import { Canvas } from "@react-three/fiber";
 import { Suspense } from "react";
 import { Layers } from "three";
 import { CameraRig } from "./CameraRig";
+import { DescentWhisper } from "./DescentWhisper";
 import { RENDER_SCALE } from "./look";
 import { PostPass } from "./PostPass";
 import { Star } from "./Star";
@@ -30,6 +31,7 @@ export default function Scene() {
         <Star />
       </Suspense>
       <Whisper />
+      <DescentWhisper />
       <CameraRig />
       <PostPass />
     </Canvas>

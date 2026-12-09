@@ -20,6 +20,9 @@ export function closeProject() {
   emit();
 }
 
+/** The open project's slug, for code outside React (the scene's frame loop). */
+export const openProjectSlug = () => openSlug;
+
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
   return () => listeners.delete(listener);
