@@ -10,6 +10,8 @@ Pregenerates the star's voice, one mp3 per line, into public/audio/voice/:
     and "goodbye" is badly broken.
   - components/scene/descent-lines.json -> descent-NN.mp3: what its pieces
     whisper in the descent, all at DESCENT_BREAKAGE (the star has broken).
+  - components/scene/ending-lines.json -> ending-NN.mp3: what its heart says
+    when found, at ENDING_BREAKAGE (lighter: it's relieved).
 Each line has `text` (shown on screen), and optionally `say` (what is spoken,
 punctuated for delivery), `speed` (below 1 is slower) and `breakage` (0..1,
 overriding its default damage).
@@ -44,6 +46,8 @@ SCENE = ROOT / "components" / "scene"
 OUT_DIR = ROOT / "public" / "audio" / "voice"
 # Damage for the descent lines: the star has already broken.
 DESCENT_BREAKAGE = 0.55
+# Damage for the ending: found, relieved, nearly whole again.
+ENDING_BREAKAGE = 0.2
 
 SAMPLE_RATE = 22050
 VOICE = "Whisper"
@@ -203,11 +207,11 @@ def main() -> None:
         if not only or clip in only:
             render(clip, line, (i / last) ** BREAKAGE_CURVE, 1000 + i)
 
-    descent = json.loads((SCENE / "descent-lines.json").read_text())
-    for i, line in enumerate(descent):
-        clip = f"descent-{i:02d}"
-        if not only or clip in only:
-            render(clip, line, DESCENT_BREAKAGE, 2000 + i)
+    for name, breakage, seed in [("descent", DESCENT_BREAKAGE, 2000), ("ending", ENDING_BREAKAGE, 3000)]:
+        for i, line in enumerate(json.loads((SCENE / f"{name}-lines.json").read_text())):
+            clip = f"{name}-{i:02d}"
+            if not only or clip in only:
+                render(clip, line, breakage, seed + i)
 
 
 if __name__ == "__main__":
