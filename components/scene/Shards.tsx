@@ -19,7 +19,7 @@ import { formatPeriod, type Project } from "@/content/projects";
 import { GRAVITY, heartPlace, labelPlace, RISE_SECONDS, REBUILD_SECONDS, restingPlace, riseProgress } from "./descent";
 import { experience, now } from "./experience";
 import type { Piece } from "./fracture";
-import { createShardMaterial } from "./StarMaterial";
+import { createShardMaterial, setCrackFade } from "./StarMaterial";
 import { createTextMaterial, createTextWriter, TEXT_LAYER, textWidthRatio } from "./text-texture";
 
 /** Outward pop when the star breaks, world units per second. */
@@ -73,6 +73,8 @@ const FOUND_NEAR = 0.2;
 /** Pieces other than the heart take this share of the rise, so they arrive around the same time. */
 const REBUILD_SPREAD_MIN = 0.85;
 const REBUILD_SPREAD_MAX = 1.05;
+/** Share of the rise over which the cracks fade out. */
+const CRACK_HEAL = 0.9;
 
 const between = (a: number, b: number) => a + Math.random() * (b - a);
 const UP = new Vector3(0, 1, 0);
@@ -107,6 +109,11 @@ type Motion = {
 
 /** Where each piece was when the rebuild started, and how long it takes home. */
 type Rewind = { position: Vector3; quaternion: Quaternion; scale: Vector3; duration: number; captured: boolean };
+
+const smoothstep = (a: number, b: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
 
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
@@ -202,6 +209,9 @@ export function Shards({ source, onRebuilt }: { source: ShatterSource; onRebuilt
         child.quaternion.slerpQuaternions(r.quaternion, m.home.quaternion, p);
         child.scale.lerpVectors(r.scale, m.home.scale, p);
       });
+      // The cracks heal on the way up, so the star arrives whole. The pieces
+      // share the star's uniforms, so this fades them on every piece.
+      setCrackFade(source.material, 1 - smoothstep(0, RISE_SECONDS * CRACK_HEAL, age));
       if (age >= REBUILD_SECONDS && !rebuilt.current) {
         rebuilt.current = true;
         onRebuilt();

@@ -46,6 +46,8 @@ uniform vec3 uColor;
 uniform vec3 uEmissive;
 uniform vec4 uImpacts[${MAX_IMPACTS}];
 uniform int uImpactCount;
+// 1 = cracks as they are, 0 = healed (faded out while the star rebuilds).
+uniform float uCrackFade;
 
 varying vec3 vNormal;
 varying vec3 vViewPosition;
@@ -112,7 +114,7 @@ void main() {
   // with a slow uneven flicker.
   float flicker = 0.85 + 0.15 * sin(uTime * 7.0 + dot(vStarPosition, vec3(13.0, 7.0, 5.0)));
   vec3 leak = vec3(1.0, 0.45, 0.6) * ${CRACK_GLOW.toFixed(2)} * flicker;
-  color = mix(color, leak, cracks(vStarPosition));
+  color = mix(color, leak, cracks(vStarPosition) * uCrackFade);
   color = mix(color, vec3(1.0), uFlash);
 
   float fog = smoothstep(uFogNear, uFogFar, length(vViewPosition));
@@ -134,6 +136,7 @@ export function createStarMaterial(color: string, emission: number) {
       uWorldToStar: { value: new Matrix4() },
       uImpacts: { value: Array.from({ length: MAX_IMPACTS }, () => new Vector4()) },
       uImpactCount: { value: 0 },
+      uCrackFade: { value: 1 },
     },
   });
 }
@@ -163,8 +166,14 @@ export function addImpact(material: ShaderMaterial, point: Vector3, time: number
   uImpactCount.value = Math.min(MAX_IMPACTS, total + 1);
 }
 
+/** Fades every crack: 1 shows them as they are, 0 hides them. */
+export function setCrackFade(material: ShaderMaterial, fade: number) {
+  material.uniforms.uCrackFade.value = fade;
+}
+
 /** Removes every crack, for a star made whole again. */
 export function clearImpacts(material: ShaderMaterial) {
   material.uniforms.uImpactCount.value = 0;
+  material.uniforms.uCrackFade.value = 1;
   material.userData.impactTotal = 0;
 }
