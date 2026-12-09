@@ -2,7 +2,7 @@ import lines from "@/components/scene/whisper-lines.json";
 import { play, preload } from "./audio";
 
 /** The star's pregenerated voice; see scripts/build-voice.py. */
-const VOICE_VOLUME = 0.9;
+const VOICE_VOLUME = 0.675;
 
 const url = (line: number) => `/audio/voice/${String(line).padStart(2, "0")}.mp3`;
 
