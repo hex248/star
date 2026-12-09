@@ -1,7 +1,8 @@
 import { formatPeriod, projects } from "@/content/projects";
 
 /**
- * One screen-tall section per project, in descent order. They give the page
+ * One screen-tall section per project, in descent order, then one for the
+ * star's heart at the bottom. They give the page
  * its scroll height (scroll drives the 3D camera) and carry each project as
  * server-rendered HTML for search engines, LLMs and screen readers. The text is
  * visually hidden: the 3D scene is what people see.
@@ -28,6 +29,8 @@ export function ProjectSections() {
           </article>
         </li>
       ))}
+      {/* The star's heart, below the last project. */}
+      <li className="descent-section" aria-hidden="true" />
     </ol>
   );
 }

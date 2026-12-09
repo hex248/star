@@ -162,3 +162,9 @@ export function addImpact(material: ShaderMaterial, point: Vector3, time: number
   material.userData.impactTotal = total + 1;
   uImpactCount.value = Math.min(MAX_IMPACTS, total + 1);
 }
+
+/** Removes every crack, for a star made whole again. */
+export function clearImpacts(material: ShaderMaterial) {
+  material.uniforms.uImpactCount.value = 0;
+  material.userData.impactTotal = 0;
+}

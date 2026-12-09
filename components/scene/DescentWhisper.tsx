@@ -40,13 +40,14 @@ const smoothstep = (a: number, b: number, x: number) => {
 };
 
 /**
- * Hints that there is more below: when the visitor stops at a project (not
- * the last), its piece whispers once, and the words drift down toward the
- * next one.
+ * Hints that there is more below: when the visitor stops at a project, its
+ * piece whispers once, and the words drift down toward the next one (below
+ * the last project waits the star's heart).
  */
 export function DescentWhisper() {
   const ref = useRef<Mesh>(null);
   const state = useRef({
+    run: null as number | null,
     lastScrollAt: 0,
     whispered: new Set<number>(),
     count: 0,
@@ -89,12 +90,17 @@ export function DescentWhisper() {
 
     // A dialog over the scene pauses everything, and restarts the wait.
     if (openProjectSlug()) s.lastScrollAt = t;
+    // Each shatter is a new descent: every piece may whisper again.
+    if (experience.shatteredAt !== s.run) {
+      s.run = experience.shatteredAt;
+      s.whispered.clear();
+    }
 
-    if (s.startedAt === null && experience.shattered) {
+    if (s.startedAt === null && experience.shattered && experience.rebuildingAt === null) {
       const screens = window.scrollY / window.innerHeight;
       const project = Math.round(screens) - 1;
       const stopped = Math.abs(screens - (project + 1)) < AT_PROJECT && t - s.lastScrollAt > IDLE_DELAY;
-      if (stopped && project >= 0 && project < projects.length - 1 && !s.whispered.has(project)) {
+      if (stopped && project >= 0 && project < projects.length && !s.whispered.has(project)) {
         s.whispered.add(project);
         const line = s.count++ % LINES.length;
         s.aspect = writer.write(LINES[line]);
@@ -105,7 +111,7 @@ export function DescentWhisper() {
     }
 
     const age = s.startedAt === null ? -1 : t - s.startedAt;
-    mesh.visible = age >= 0 && age < LIFETIME;
+    mesh.visible = age >= 0 && age < LIFETIME && experience.rebuildingAt === null;
     if (!mesh.visible) {
       if (age >= LIFETIME) s.startedAt = null;
       return;

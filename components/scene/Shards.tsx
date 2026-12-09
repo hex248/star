@@ -3,6 +3,7 @@
 import { type ThreeEvent, useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import {
+  CircleGeometry,
   type Group,
   type Matrix4,
   type Mesh,
@@ -11,10 +12,12 @@ import {
   type ShaderMaterial,
   Vector3,
 } from "three";
+import { playSfx } from "@/components/audio/sfx";
+import { endingClip, hush, speak } from "@/components/audio/voice";
 import { openProject } from "@/components/project-store";
 import { formatPeriod, type Project } from "@/content/projects";
-import { GRAVITY, labelPlace, restingPlace } from "./descent";
-import { now } from "./experience";
+import { GRAVITY, heartPlace, labelPlace, RISE_SECONDS, REBUILD_SECONDS, restingPlace, riseProgress } from "./descent";
+import { experience, now } from "./experience";
 import type { Piece } from "./fracture";
 import { createShardMaterial } from "./StarMaterial";
 import { createTextMaterial, createTextWriter, TEXT_LAYER, textWidthRatio } from "./text-texture";
@@ -41,6 +44,11 @@ const IDLE_SPIN = 0.35;
 const BOB = 0.05;
 /** Landed pieces grow to this radius in world units, whatever their size. */
 const DISPLAY_RADIUS = 0.5;
+/**
+ * Radius of the invisible disc that takes a landed piece's clicks: pieces
+ * are thin and turn, so clicking their silhouette alone is hit-and-miss.
+ */
+const HIT_RADIUS = DISPLAY_RADIUS * 1.3;
 const MAX_GROW = 3;
 
 const LABEL_TITLE_HEIGHT = 0.3;
@@ -56,6 +64,16 @@ const LABEL_DATE_INTENSITY = 0.75;
 const LABEL_DELAY = 0.4;
 const LABEL_FADE = 0.8;
 
+/** "YOU FOUND ME!" above the heart, and how close (in screens) counts as found. */
+const FOUND_TEXT = "YOU FOUND ME!";
+const FOUND_HEIGHT = 0.36;
+const FOUND_ABOVE = 0.95;
+const FOUND_COLOR = "#ffc2d1";
+const FOUND_NEAR = 0.2;
+/** Pieces other than the heart take this share of the rise, so they arrive around the same time. */
+const REBUILD_SPREAD_MIN = 0.85;
+const REBUILD_SPREAD_MAX = 1.05;
+
 const between = (a: number, b: number) => a + Math.random() * (b - a);
 const UP = new Vector3(0, 1, 0);
 const DOWN = new Vector3(0, -1, 0);
@@ -65,7 +83,10 @@ const goal = new Vector3();
 const pull = new Vector3();
 
 export type ShatterSource = {
-  /** Pieces in project order: pieces[i] belongs to projects[i]. */
+  /**
+   * Pieces in project order, pieces[i] belonging to projects[i], then one
+   * more: the star's heart, which rests below the last project.
+   */
   pieces: Piece[];
   projects: readonly Project[];
   /** The star's world transform at the moment it broke. */
@@ -80,17 +101,39 @@ type Motion = {
   axis: Vector3;
   tumble: number;
   displayScale: number;
+  /** Where the piece sat on the whole star, to fly back to. */
+  home: { position: Vector3; quaternion: Quaternion; scale: Vector3 };
 };
+
+/** Where each piece was when the rebuild started, and how long it takes home. */
+type Rewind = { position: Vector3; quaternion: Quaternion; scale: Vector3; duration: number; captured: boolean };
+
+const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
 /**
  * The star's pieces: they pop apart, fall, and each lands at its project's
- * depth in the descent, then turns face-on and idles beside its label.
+ * depth in the descent, then turns face-on and idles beside its label. The
+ * heart lands last; clicking it rewinds everything back into the star, then
+ * calls `onRebuilt`.
  */
-export function Shards({ source }: { source: ShatterSource }) {
+export function Shards({ source, onRebuilt }: { source: ShatterSource; onRebuilt: () => void }) {
   const group = useRef<Group>(null);
+  const heart = source.projects.length;
   // When each piece landed (seconds), read by its label.
   const landedAt = useRef<(number | null)[]>(source.pieces.map(() => null));
+  const rewind = useRef<Rewind[]>(
+    source.pieces.map(() => ({
+      position: new Vector3(),
+      quaternion: new Quaternion(),
+      scale: new Vector3(),
+      duration: 0,
+      captured: false,
+    })),
+  );
+  const rebuilt = useRef(false);
   const material = useMemo(() => createShardMaterial(source.material), [source]);
+  const hitDisc = useMemo(() => new CircleGeometry(HIT_RADIUS, 24), []);
+  useEffect(() => () => hitDisc.dispose(), [hitDisc]);
 
   useEffect(
     () => () => {
@@ -122,20 +165,49 @@ export function Shards({ source }: { source: ShatterSource }) {
 
       const motion: Motion = {
         velocity,
-        target: restingPlace(i),
+        target: i === heart ? heartPlace(heart) : restingPlace(i),
         axis: new Vector3().randomDirection(),
         tumble: between(TUMBLE_MIN, TUMBLE_MAX),
         displayScale: Math.min(MAX_GROW, DISPLAY_RADIUS / piece.radius),
+        home: { position: child.position.clone(), quaternion: starRotation.clone(), scale: starScale.clone() },
       };
       child.userData.motion = motion;
     });
-  }, [source]);
+  }, [source, heart]);
 
   useFrame((_, rawDelta) => {
     const g = group.current;
     if (!g) return;
     const delta = Math.min(rawDelta, 1 / 20);
     const t = now();
+
+    const { rebuildingAt } = experience;
+    if (rebuildingAt !== null) {
+      // Rewind: every piece flies home. The heart leads, on the same curve
+      // as the camera; the rest arrive around the same time.
+      const age = t - rebuildingAt;
+      g.children.forEach((child, i) => {
+        const m = child.userData.motion as Motion | undefined;
+        const r = rewind.current[i];
+        if (!m) return;
+        if (!r.captured) {
+          r.position.copy(child.position);
+          r.quaternion.copy(child.quaternion);
+          r.scale.copy(child.scale);
+          r.duration = RISE_SECONDS * (i === heart ? 1 : between(REBUILD_SPREAD_MIN, REBUILD_SPREAD_MAX));
+          r.captured = true;
+        }
+        const p = i === heart ? riseProgress(age) : easeInOut(Math.min(1, age / r.duration));
+        child.position.lerpVectors(r.position, m.home.position, p);
+        child.quaternion.slerpQuaternions(r.quaternion, m.home.quaternion, p);
+        child.scale.lerpVectors(r.scale, m.home.scale, p);
+      });
+      if (age >= REBUILD_SECONDS && !rebuilt.current) {
+        rebuilt.current = true;
+        onRebuilt();
+      }
+      return;
+    }
 
     g.children.forEach((child, i) => {
       const m = child.userData.motion as Motion | undefined;
@@ -169,16 +241,23 @@ export function Shards({ source }: { source: ShatterSource }) {
 
   useEffect(() => () => void (document.body.style.cursor = ""), []);
 
-  // A landed piece, or its label, opens its project. Falling ones don't.
+  // A landed piece, or its label, opens its project; the heart rebuilds the
+  // star. Falling pieces, and anything mid-rebuild, don't respond.
   const handlers = (i: number): Handlers => ({
     onClick: (e) => {
-      if (landedAt.current[i] === null) return;
+      if (landedAt.current[i] === null || experience.rebuildingAt !== null) return;
       e.stopPropagation();
       document.body.style.cursor = "";
-      openProject(source.projects[i].slug);
+      if (i === heart) {
+        experience.rebuildingAt = now();
+        hush();
+        playSfx("rewind");
+      } else {
+        openProject(source.projects[i].slug);
+      }
     },
     onPointerOver: () => {
-      if (landedAt.current[i] !== null) document.body.style.cursor = "pointer";
+      if (landedAt.current[i] !== null && experience.rebuildingAt === null) document.body.style.cursor = "pointer";
     },
     onPointerOut: () => (document.body.style.cursor = ""),
   });
@@ -190,10 +269,85 @@ export function Shards({ source }: { source: ShatterSource }) {
           <mesh key={i} geometry={piece.geometry} material={material} {...handlers(i)} />
         ))}
       </group>
+      {source.pieces.map((_, i) => (
+        <mesh
+          key={i}
+          geometry={hitDisc}
+          position={i === heart ? heartPlace(heart) : restingPlace(i)}
+          visible={false}
+          {...handlers(i)}
+        />
+      ))}
       {source.projects.map((project, i) => (
         <ProjectLabel key={project.slug} project={project} index={i} landedAt={landedAt} handlers={handlers(i)} />
       ))}
+      <FoundLabel index={heart} landedAt={landedAt} handlers={handlers(heart)} />
     </>
+  );
+}
+
+/**
+ * "YOU FOUND ME!" above the heart, once the visitor reaches it. Said aloud
+ * the first time; clickable like the heart itself.
+ */
+function FoundLabel({
+  index,
+  landedAt,
+  handlers,
+}: {
+  index: number;
+  landedAt: React.RefObject<(number | null)[]>;
+  handlers: Handlers;
+}) {
+  const mesh = useRef<Mesh>(null);
+  const foundAt = useRef<number | null>(null);
+
+  const { geometry, material, position, scale } = useMemo(() => {
+    const writer = createTextWriter({ weight: LABEL_TITLE_WEIGHT });
+    const aspect = writer.write(FOUND_TEXT);
+    return {
+      geometry: new PlaneGeometry(1, 1),
+      material: createTextMaterial(writer.texture, FOUND_COLOR, LABEL_TITLE_INTENSITY),
+      position: heartPlace(index).add(new Vector3(0, FOUND_ABOVE, 0)),
+      scale: new Vector3(FOUND_HEIGHT * aspect, FOUND_HEIGHT, 1),
+    };
+  }, [index]);
+
+  useEffect(
+    () => () => {
+      geometry.dispose();
+      (material.uniforms.uMap.value as { dispose: () => void }).dispose();
+      material.dispose();
+    },
+    [geometry, material],
+  );
+
+  useFrame(() => {
+    const m = mesh.current;
+    if (!m) return;
+    const t = now();
+    if (foundAt.current === null && landedAt.current[index] !== null) {
+      const screens = window.scrollY / window.innerHeight;
+      if (Math.abs(screens - (index + 1)) < FOUND_NEAR) {
+        foundAt.current = t;
+        void speak(endingClip(0));
+      }
+    }
+    const shown = foundAt.current === null ? 0 : Math.min(1, (t - foundAt.current) / LABEL_FADE);
+    const rebuilding = experience.rebuildingAt === null ? 1 : Math.max(0, 1 - (t - experience.rebuildingAt) / 0.3);
+    (m.material as ShaderMaterial).uniforms.uOpacity.value = shown * rebuilding;
+  });
+
+  return (
+    <mesh
+      ref={mesh}
+      geometry={geometry}
+      material={material}
+      position={position}
+      scale={scale}
+      onUpdate={(self) => self.layers.set(TEXT_LAYER)}
+      {...handlers}
+    />
   );
 }
 
@@ -270,7 +424,10 @@ function ProjectLabel({
 
   useFrame(() => {
     const landed = landedAt.current[index];
-    const fade = landed === null ? 0 : Math.min(1, Math.max(0, (now() - landed - LABEL_DELAY) / LABEL_FADE));
+    const t = now();
+    const shown = landed === null ? 0 : Math.min(1, Math.max(0, (t - landed - LABEL_DELAY) / LABEL_FADE));
+    const rebuilding = experience.rebuildingAt === null ? 1 : Math.max(0, 1 - (t - experience.rebuildingAt) / 0.3);
+    const fade = shown * rebuilding;
     for (const mesh of [title.current, date.current]) {
       if (mesh) (mesh.material as ShaderMaterial).uniforms.uOpacity.value = fade;
     }

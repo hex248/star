@@ -1,4 +1,5 @@
 import descentLines from "@/components/scene/descent-lines.json";
+import endingLines from "@/components/scene/ending-lines.json";
 import whisperLines from "@/components/scene/whisper-lines.json";
 import { play, preload } from "./audio";
 
@@ -10,6 +11,8 @@ const pad = (n: number) => String(n).padStart(2, "0");
 export const whisperClip = (n: number) => pad(n);
 /** Clip for line `n` of descent-lines.json. */
 export const descentClip = (n: number) => `descent-${pad(n)}`;
+/** Clip for line `n` of ending-lines.json. */
+export const endingClip = (n: number) => `ending-${pad(n)}`;
 
 const url = (clip: string) => `/audio/voice/${clip}.mp3`;
 
@@ -19,6 +22,7 @@ let request = 0;
 export function preloadVoice() {
   whisperLines.forEach((_, i) => preload(url(whisperClip(i))));
   descentLines.forEach((_, i) => preload(url(descentClip(i))));
+  endingLines.forEach((_, i) => preload(url(endingClip(i))));
 }
 
 /** Speaks a clip, cutting off whatever was still being said. */

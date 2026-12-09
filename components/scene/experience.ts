@@ -11,6 +11,10 @@ export const experience = {
   lastClickAt: null as number | null,
   shattered: false,
   shatteredAt: null as number | null,
+  /** Set while the star is being rebuilt, from clicking its heart. */
+  rebuildingAt: null as number | null,
+  /** When the star was last made whole again; restarts its pleading. */
+  rebuiltAt: null as number | null,
 };
 
 export const now = () => performance.now() / 1000;

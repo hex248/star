@@ -8,10 +8,10 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 import { playSfx } from "@/components/audio/sfx";
 import { projects } from "@/content/projects";
 import { experience, now } from "./experience";
-import { openDescent } from "./descent";
+import { closeDescent, openDescent } from "./descent";
 import { fracture, pickSeeds } from "./fracture";
 import { type ShatterSource, Shards } from "./Shards";
-import { addImpact, createStarMaterial } from "./StarMaterial";
+import { addImpact, clearImpacts, createStarMaterial } from "./StarMaterial";
 
 const STAR_URL = "/models/star.glb";
 const STAR_COLOR = "#ff3d6e";
@@ -88,17 +88,37 @@ export function Star() {
     document.body.style.cursor = "";
     openDescent();
 
-    // One piece per project, broken around where it was hit. The biggest
-    // pieces go to the projects listed first.
+    // One piece per project, broken around where it was hit, plus the heart:
+    // the piece nearest the centre, found below the last project. The
+    // biggest of the rest go to the projects listed first.
     const { uImpacts, uImpactCount } = material.uniforms;
     const impacts = (uImpacts.value as Vector4[]).slice(0, uImpactCount.value).map((v) => new Vector2(v.x, v.y));
     const mesh = lod.levels[0].object as Mesh;
-    const seeds = pickSeeds(mesh.geometry, mesh.matrix, impacts, projects.length);
-    const pieces = fracture(mesh.geometry, mesh.matrix, seeds).sort((a, b) => b.radius - a.radius);
+    const seeds = pickSeeds(mesh.geometry, mesh.matrix, impacts, projects.length + 1);
+    const all = fracture(mesh.geometry, mesh.matrix, seeds);
+    const heart = all.reduce((best, p) => (p.centre.lengthSq() < best.centre.lengthSq() ? p : best));
+    const pieces = [...all.filter((p) => p !== heart).sort((a, b) => b.radius - a.radius), heart];
     setShattered({ pieces, projects, matrix: lod.matrixWorld.clone(), material });
   };
 
-  if (shattered) return <Shards source={shattered} />;
+  // The heart was found and everything flew home: the star is whole again,
+  // uncracked, and the page goes back to the start of the loop.
+  const onRebuilt = () => {
+    if (!shattered) return;
+    clearImpacts(shattered.material);
+    Object.assign(experience, {
+      starClicks: 0,
+      lastClickAt: now(),
+      shattered: false,
+      shatteredAt: null,
+      rebuildingAt: null,
+      rebuiltAt: now(),
+    });
+    closeDescent();
+    setShattered(null);
+  };
+
+  if (shattered) return <Shards source={shattered} onRebuilt={onRebuilt} />;
 
   return (
     <primitive

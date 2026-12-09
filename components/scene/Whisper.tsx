@@ -65,7 +65,7 @@ export function Whisper() {
     const mesh = ref.current;
     if (!mesh) return;
 
-    const { enteredAt, lastClickAt, starClicks, shattered } = experience;
+    const { enteredAt, lastClickAt, starClicks, shattered, rebuiltAt } = experience;
     const s = state.current;
     if (enteredAt === null || shattered) {
       if (shattered && !s.hushed) {
@@ -75,6 +75,8 @@ export function Whisper() {
       mesh.visible = false;
       return;
     }
+    // Whole again (after a rebuild): ready to fall silent at the next shatter.
+    s.hushed = false;
 
     const line = Math.min(starClicks, LINES.length - 1);
     if (line !== s.line) {
@@ -85,7 +87,10 @@ export function Whisper() {
 
     // The first line starts a little after entering; later ones right after
     // the click that prompted them.
-    const origin = line === 0 || lastClickAt === null ? enteredAt + FIRST_DELAY : lastClickAt + CLICK_DELAY;
+    // A whole star starts pleading a little after entering, or after being
+    // rebuilt; later lines come right after the click that prompted them.
+    const start = (rebuiltAt ?? enteredAt) + FIRST_DELAY;
+    const origin = line === 0 || lastClickAt === null ? start : lastClickAt + CLICK_DELAY;
     const age = now() - origin;
 
     if (age >= 0 && !s.started) {
