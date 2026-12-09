@@ -57,7 +57,7 @@ const PROJECTS: Project[] = [
     icon: "/projects/4-ob248/icon.svg",
     links: { live: "https://4.ob248.com", source: "https://github.com/hex248/4.ob248.com" },
     intro: [
-      "4.ob248.com is my portfolio as a 3D experience. A glowing star pleads with you not to click it; each click cracks it further until it shatters. Its pieces fall into a shaft, one landing beside each project, and at the bottom you find its heart, which rewinds everything back into a whole star.",
+      "4.ob248.com is my portfolio as a 3D experience. A glowing star pleads with you not to click it. Each click cracks it further until it shatters. Its pieces fall into a shaft, one landing beside each project, and at the bottom you find its heart, which rewinds everything back into a whole star.",
       "Everything is rendered at a quarter of the screen's resolution through a single custom post-processing pass that adds a glow and a VHS look, so the scene, the cracks and the whispered text all share one retro picture.",
     ],
     sections: [
