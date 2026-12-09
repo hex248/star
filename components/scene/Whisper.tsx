@@ -3,7 +3,8 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { type Mesh, PlaneGeometry, type ShaderMaterial, Vector3 } from "three";
-import { hush, speak, whisperClip } from "@/components/audio/voice";
+import { endingClip, hush, speak, whisperClip } from "@/components/audio/voice";
+import endingLines from "./ending-lines.json";
 import { experience, now } from "./experience";
 import { createTextMaterial, createTextWriter } from "./text-texture";
 import lines from "./whisper-lines.json";
@@ -13,9 +14,13 @@ import lines from "./whisper-lines.json";
  * whisper-lines.json, then `bun run build:voice`). Each line is said once.
  */
 const LINES = lines.map((line) => line.text);
+/** What it says once it's whole again, from ending-lines.json. */
+const THANKS = 1;
 
 /** Seconds after entering before the first whisper. */
 const FIRST_DELAY = 2;
+/** Seconds after the star is rebuilt before it says thank you. */
+const THANKS_DELAY = 0.8;
 /** Seconds after a click before the next line starts. */
 const CLICK_DELAY = 0.35;
 /** How long a line's text stays on screen. */
@@ -39,10 +44,29 @@ const smoothstep = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-/** The star pleading: a line per click, shown and spoken once. */
+/** What the star whispers next, and when it starts (seconds, as `now`). */
+type Cue = { key: string; text: string; clip: string; start: number };
+
+/**
+ * Before any clicks it asks "please, no" on a first visit, or says thank you
+ * just after being rebuilt; each click after that gets the next line.
+ */
+function nextCue(): Cue | null {
+  const { enteredAt, lastClickAt, starClicks, rebuiltAt } = experience;
+  if (enteredAt === null) return null;
+  if (starClicks === 0 && rebuiltAt !== null) {
+    const { text } = endingLines[THANKS];
+    return { key: `thanks-${rebuiltAt}`, text, clip: endingClip(THANKS), start: rebuiltAt + THANKS_DELAY };
+  }
+  const line = Math.min(starClicks, LINES.length - 1);
+  const start = line === 0 || lastClickAt === null ? enteredAt + FIRST_DELAY : lastClickAt + CLICK_DELAY;
+  return { key: String(line), text: LINES[line], clip: whisperClip(line), start };
+}
+
+/** The star's whispers: a line per click, shown and spoken once. */
 export function Whisper() {
   const ref = useRef<Mesh>(null);
-  const state = useRef({ line: -1, aspect: 1, started: false, whispers: 0, hushed: false, direction: new Vector3() });
+  const state = useRef({ key: "", aspect: 1, started: false, whispers: 0, hushed: false, direction: new Vector3() });
   // Random starting point in the direction sequence, so it varies per visit.
   const [phase] = useState(Math.random);
 
@@ -65,10 +89,10 @@ export function Whisper() {
     const mesh = ref.current;
     if (!mesh) return;
 
-    const { enteredAt, lastClickAt, starClicks, shattered, rebuiltAt } = experience;
     const s = state.current;
-    if (enteredAt === null || shattered) {
-      if (shattered && !s.hushed) {
+    const cue = nextCue();
+    if (cue === null || experience.shattered) {
+      if (experience.shattered && !s.hushed) {
         s.hushed = true;
         hush();
       }
@@ -78,20 +102,12 @@ export function Whisper() {
     // Whole again (after a rebuild): ready to fall silent at the next shatter.
     s.hushed = false;
 
-    const line = Math.min(starClicks, LINES.length - 1);
-    if (line !== s.line) {
-      s.line = line;
+    if (cue.key !== s.key) {
+      s.key = cue.key;
       s.started = false;
-      s.aspect = writer.write(LINES[line]);
+      s.aspect = writer.write(cue.text);
     }
-
-    // The first line starts a little after entering; later ones right after
-    // the click that prompted them.
-    // A whole star starts pleading a little after entering, or after being
-    // rebuilt; later lines come right after the click that prompted them.
-    const start = (rebuiltAt ?? enteredAt) + FIRST_DELAY;
-    const origin = line === 0 || lastClickAt === null ? start : lastClickAt + CLICK_DELAY;
-    const age = now() - origin;
+    const age = now() - cue.start;
 
     if (age >= 0 && !s.started) {
       s.started = true;
@@ -100,7 +116,7 @@ export function Whisper() {
       const spread = (phase + s.whispers++ * GOLDEN_RATIO_FRACTION) % 1;
       const angle = Math.PI / 2 + (spread - 0.5) * ((Math.PI * 2) / 3);
       s.direction.set(Math.cos(angle), Math.sin(angle), 0);
-      void speak(whisperClip(line));
+      void speak(cue.clip);
     }
 
     const alive = age >= 0 && age < LIFETIME;

@@ -1,1 +1,4 @@
-[{ "text": "YOU FOUND ME!", "say": "you... found me!" }]
+[
+  { "text": "YOU FOUND ME!", "say": "you... found me!" },
+  { "text": "thank you", "say": "thank you!", "breakage": 0 }
+]
