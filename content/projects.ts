@@ -48,6 +48,50 @@ const media = (slug: string, items: [file: string, caption: string, group?: stri
 
 const PROJECTS: Project[] = [
   {
+    slug: "4-ob248",
+    title: "4.ob248.com",
+    summary: "An interactive 3D portfolio: break a whispering star, follow its pieces down to my projects, and put it back together.",
+    kind: "personal",
+    period: { from: "2026-12" },
+    tags: ["Web", "Next.js", "React", "TypeScript", "Three.js", "WebGL", "GLSL", "3D", "Web Audio"],
+    icon: "/projects/4-ob248/icon.svg",
+    links: { live: "https://4.ob248.com", source: "https://github.com/hex248/4.ob248.com" },
+    intro: [
+      "4.ob248.com is my portfolio as a 3D experience. A glowing star pleads with you not to click it; each click cracks it further until it shatters. Its pieces fall into a shaft, one landing beside each project, and at the bottom you find its heart, which rewinds everything back into a whole star.",
+      "Everything is rendered at a quarter of the screen's resolution through a single custom post-processing pass that adds a glow and a VHS look, so the scene, the cracks and the whispered text all share one retro picture.",
+    ],
+    sections: [
+      {
+        heading: "Key features",
+        items: [
+          "Procedurally modelled star, compressed with meshopt and loaded as a GLB",
+          "Cracks that spread from where you click, drawn in the shader with 3D Voronoi",
+          "Runtime Voronoi fracture into one piece per project, with landing physics",
+          "Scroll-driven descent with a camera that falls and rises with the pieces",
+          "Single-pass post-processing: low-res render, glow and VHS effects",
+          "Synthesised sound effects and a whispered voice that breaks down as the star cracks",
+          "Server-rendered project content for search engines and screen readers",
+        ],
+      },
+      {
+        heading: "Technologies",
+        items: [
+          "Next.js (App Router) + TypeScript",
+          "React Three Fiber + three.js",
+          "Custom GLSL shaders",
+          "glTF-Transform + meshoptimizer",
+          "Web Audio API",
+          "macOS speech synthesis + Python (NumPy/SciPy) for the voice",
+        ],
+      },
+    ],
+    media: media("4-ob248", [
+      ["star.png", "The star, asking not to be clicked"],
+      ["descent.png", "A project in the descent"],
+      ["heart.png", "The star's heart, at the bottom"],
+    ]),
+  },
+  {
     slug: "enroly-cas-shield",
     title: "Enroly CAS Shield",
     summary:
