@@ -190,7 +190,6 @@ html[data-overlay="open"] {
   max-height: 100%;
   border: 1px solid var(--tape-line);
   background: rgb(6 2 4 / 0.92);
-  animation: tape-in 0.28s steps(5) both;
 }
 
 /* Faint scanlines over the panel. */
@@ -200,21 +199,6 @@ html[data-overlay="open"] {
   inset: 0;
   pointer-events: none;
   background: repeating-linear-gradient(to bottom, transparent 0 2px, rgb(255 255 255 / 0.025) 2px 3px);
-}
-
-@keyframes tape-in {
-  0% {
-    opacity: 0;
-    transform: translateX(-6px) scaleY(0.96);
-  }
-  40% {
-    opacity: 0.6;
-    transform: translateX(4px);
-  }
-  100% {
-    opacity: 1;
-    transform: none;
-  }
 }
 
 .tape-close {
@@ -364,10 +348,4 @@ html[data-overlay="open"] {
   margin-top: 0.4rem;
   color: var(--tape-dim);
   font-size: 0.75rem;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .tape-panel {
-    animation-duration: 0.01s;
-  }
 }
