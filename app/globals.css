@@ -121,6 +121,21 @@ a {
   opacity: 1;
 }
 
+/* Links to the other versions of the site, as on ob248.com, 2 and 3. */
+.site-links {
+  position: fixed;
+  top: 0.5rem;
+  right: 0.5rem;
+  display: flex;
+}
+
+.site-links .text-button {
+  padding: 0.5rem 0.75rem;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
 .sound-toggle {
   position: fixed;
   right: 0.5rem;

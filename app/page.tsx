@@ -13,6 +13,11 @@ export default function Home() {
       <ProjectSections />
       <ProjectOverlay />
       <EnterGate />
+      <nav aria-label="Other sites" className="site-links">
+        <a href="https://3.ob248.com" className="text-button">
+          3
+        </a>
+      </nav>
     </main>
   );
 }
