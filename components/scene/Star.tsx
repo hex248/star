@@ -5,7 +5,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { LOD, Mesh, type ShaderMaterial, Vector2, type Vector4 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import { stopHum } from "@/components/audio/hum";
 import { playSfx } from "@/components/audio/sfx";
 import { projects } from "@/content/projects";
 import { experience, now } from "./experience";
@@ -86,7 +85,6 @@ export function Star() {
     experience.shattered = true;
     experience.shatteredAt = now();
     playSfx("shatter");
-    stopHum();
     document.body.style.cursor = "";
     openDescent();
 
