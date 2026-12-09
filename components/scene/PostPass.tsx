@@ -16,6 +16,7 @@ import {
 } from "three";
 import { experience, now } from "./experience";
 import { LOOK } from "./look";
+import { TEXT_LAYER } from "./text-texture";
 import { sharedUniforms, sharedUniformsGlsl } from "./shared-uniforms";
 
 const vertexShader = /* glsl */ `
@@ -26,9 +27,13 @@ void main() {
 }
 `;
 
+/** Share of the VHS line wobble that text gets (0 = none, 1 = full). */
+const TEXT_WOBBLE = 0.35;
+
 const fragmentShader = /* glsl */ `
 ${sharedUniformsGlsl}
 uniform sampler2D uScene;
+uniform sampler2D uText;
 uniform vec2 uResolution;
 uniform float uGlowThreshold;
 uniform float uGlowRadius;
@@ -114,6 +119,11 @@ void main() {
   // Faint pink lift across the whole frame while the star flashes.
   color += uFlash * vec3(1.0, 0.25, 0.4) * 0.05;
 
+  // Legible text (TEXT_LAYER), composited after the glow and colour smear
+  // with only a little of the line wobble. Premultiplied alpha.
+  vec4 text = texture2D(uText, vUv + (uv - vUv) * ${TEXT_WOBBLE.toFixed(2)});
+  color = color * (1.0 - text.a) + text.rgb;
+
   #if defined(LOOK_VHS)
     // Washed-out tape tone: slightly desaturated, lifted blacks, cool shadows.
     float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
@@ -164,13 +174,19 @@ export function PostPass() {
   const size = useThree((s) => s.size);
   const dpr = useThree((s) => s.viewport.dpr);
 
-  const { target, quadScene, quadCamera, material } = useMemo(() => {
+  const { target, textTarget, quadScene, quadCamera, material } = useMemo(() => {
     const target = new WebGLRenderTarget(1, 1, {
       minFilter: LinearFilter,
       magFilter: LinearFilter,
       depthBuffer: true,
       // Half-float keeps emissive values above 1.0 so the glow can threshold them.
       type: HalfFloatType,
+    });
+    // Text on TEXT_LAYER, drawn separately so it skips the glow and smear.
+    const textTarget = new WebGLRenderTarget(1, 1, {
+      minFilter: LinearFilter,
+      magFilter: LinearFilter,
+      depthBuffer: false,
     });
     const material = new ShaderMaterial({
       vertexShader,
@@ -179,6 +195,7 @@ export function PostPass() {
       uniforms: {
         ...sharedUniforms,
         uScene: { value: target.texture },
+        uText: { value: textTarget.texture },
         uResolution: { value: new Vector2() },
         // Linear scene luminance above this bleeds into the glow.
         uGlowThreshold: { value: 0.08 },
@@ -195,7 +212,7 @@ export function PostPass() {
     const quad = new Mesh(geometry, material);
     quad.frustumCulled = false;
     const quadScene = new Scene().add(quad);
-    return { target, quadScene, quadCamera: new OrthographicCamera(), material };
+    return { target, textTarget, quadScene, quadCamera: new OrthographicCamera(), material };
   }, []);
 
   // The canvas itself is low resolution (see Scene), so the target matches the
@@ -203,16 +220,18 @@ export function PostPass() {
   useEffect(() => {
     const { x: width, y: height } = gl.getDrawingBufferSize(new Vector2());
     target.setSize(width, height);
+    textTarget.setSize(width, height);
     material.uniforms.uResolution.value.set(width, height);
-  }, [gl, size, dpr, target, material]);
+  }, [gl, size, dpr, target, textTarget, material]);
 
   useEffect(
     () => () => {
       target.dispose();
+      textTarget.dispose();
       material.dispose();
       quadScene.traverse((o) => (o instanceof Mesh ? o.geometry.dispose() : undefined));
     },
-    [target, material, quadScene],
+    [target, textTarget, material, quadScene],
   );
 
   // Priority > 0 disables R3F's automatic render, so this owns the frame.
@@ -220,9 +239,19 @@ export function PostPass() {
     sharedUniforms.uTime.value = clock.elapsedTime;
     sharedUniforms.uFlash.value = flashAmount();
 
+    // The camera only sees layer 0 here, so TEXT_LAYER text is left out.
     gl.setRenderTarget(target);
     gl.clear();
     gl.render(scene, camera);
+
+    // render() auto-clears, so the clear colour must stay transparent until
+    // it's done, or the text target comes out opaque and hides the scene.
+    gl.setRenderTarget(textTarget);
+    gl.setClearColor(0x000000, 0);
+    camera.layers.set(TEXT_LAYER);
+    gl.render(scene, camera);
+    camera.layers.set(0);
+    gl.setClearColor(0x000000, 1);
 
     gl.setRenderTarget(null);
     gl.render(quadScene, quadCamera);

@@ -17,7 +17,7 @@ import { GRAVITY, labelPlace, restingPlace } from "./descent";
 import { now } from "./experience";
 import type { Piece } from "./fracture";
 import { createShardMaterial } from "./StarMaterial";
-import { createTextMaterial, createTextWriter } from "./text-texture";
+import { createTextMaterial, createTextWriter, TEXT_LAYER, textWidthRatio } from "./text-texture";
 
 /** Outward pop when the star breaks, world units per second. */
 const POP_MIN = 0.2;
@@ -43,10 +43,15 @@ const BOB = 0.05;
 const DISPLAY_RADIUS = 0.5;
 const MAX_GROW = 3;
 
-const LABEL_TITLE_HEIGHT = 0.2;
-const LABEL_DATE_HEIGHT = 0.11;
-const LABEL_COLOR = "#ff9fb8";
-const LABEL_INTENSITY = 0.45;
+const LABEL_TITLE_HEIGHT = 0.3;
+const LABEL_DATE_HEIGHT = 0.22;
+const LABEL_TITLE_WEIGHT = 700;
+const LABEL_DATE_WEIGHT = 500;
+const LABEL_TITLE_COLOR = "#ffc2d1";
+const LABEL_DATE_COLOR = "#ff9fb8";
+/** Labels skip the glow, so these are plain brightness, not bloom drivers. */
+const LABEL_TITLE_INTENSITY = 1;
+const LABEL_DATE_INTENSITY = 0.75;
 /** Labels fade in this long after their piece lands. */
 const LABEL_DELAY = 0.4;
 const LABEL_FADE = 0.8;
@@ -215,22 +220,38 @@ function ProjectLabel({
 
   const lines = useMemo(() => {
     const { position, align } = labelPlace(index);
-    const make = (text: string, height: number, y: number) => {
-      const writer = createTextWriter();
+    const make = (text: string, height: number, y: number, weight: number, color: string, intensity: number) => {
+      const writer = createTextWriter({ weight });
       const aspect = writer.write(text);
       const width = height * aspect;
-      // Align by shifting the centred plane half its width.
-      const x = position.x + (align === "left" ? width / 2 : -width / 2);
+      // Align by shifting the centred plane half its width, less the canvas's
+      // side padding so lines of different sizes share an edge.
+      const inset = (width - height * textWidthRatio(aspect)) / 2;
+      const x = position.x + (align === "left" ? width / 2 - inset : -width / 2 + inset);
       return {
         writer,
-        material: createTextMaterial(writer.texture, LABEL_COLOR, LABEL_INTENSITY),
+        material: createTextMaterial(writer.texture, color, intensity),
         position: new Vector3(x, position.y + y, position.z),
         scale: new Vector3(width, height, 1),
       };
     };
     return [
-      make(project.title, LABEL_TITLE_HEIGHT, LABEL_DATE_HEIGHT * 0.6),
-      make(formatPeriod(project.period), LABEL_DATE_HEIGHT, -LABEL_TITLE_HEIGHT * 0.6),
+      make(
+        project.title,
+        LABEL_TITLE_HEIGHT,
+        LABEL_DATE_HEIGHT * 0.55,
+        LABEL_TITLE_WEIGHT,
+        LABEL_TITLE_COLOR,
+        LABEL_TITLE_INTENSITY,
+      ),
+      make(
+        formatPeriod(project.period, { short: true }),
+        LABEL_DATE_HEIGHT,
+        -LABEL_TITLE_HEIGHT * 0.55,
+        LABEL_DATE_WEIGHT,
+        LABEL_DATE_COLOR,
+        LABEL_DATE_INTENSITY,
+      ),
     ];
   }, [project, index]);
 
@@ -265,6 +286,8 @@ function ProjectLabel({
           material={line.material}
           position={line.position}
           scale={line.scale}
+          // Kept out of the glow and colour smear; see TEXT_LAYER.
+          onUpdate={(mesh) => mesh.layers.set(TEXT_LAYER)}
           {...handlers}
         />
       ))}

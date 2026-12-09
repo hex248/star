@@ -485,21 +485,23 @@ const MONTHS = [
   "December",
 ];
 
-const parts = (value: YearMonth) => {
+const parts = (value: YearMonth, short: boolean) => {
   const [year, month] = value.split("-");
-  return { year, month: month ? MONTHS[Number(month) - 1] : undefined };
+  const name = month ? MONTHS[Number(month) - 1] : undefined;
+  return { year, month: short ? name?.slice(0, 3) : name };
 };
 
 /**
  * Display label for a period, matching ob248.com: "August 2025",
  * "May 2026 - Present", "February 2025 - May 2026", "2021 - 2024".
+ * `short` abbreviates months ("Feb 2025 - May 2026") for tight spaces.
  */
-export function formatPeriod({ from, to }: Project["period"]): string {
-  const start = parts(from);
+export function formatPeriod({ from, to }: Project["period"], { short = false } = {}): string {
+  const start = parts(from, short);
   const startLabel = [start.month, start.year].filter(Boolean).join(" ");
   if (!to) return startLabel;
   if (to === "present") return `${startLabel} - Present`;
-  const end = parts(to);
+  const end = parts(to, short);
   // Same year with months: "February - June 2023".
   if (start.month && end.month && start.year === end.year) return `${start.month} - ${end.month} ${end.year}`;
   return `${startLabel} - ${[end.month, end.year].filter(Boolean).join(" ")}`;

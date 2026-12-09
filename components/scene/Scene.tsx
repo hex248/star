@@ -2,11 +2,16 @@
 
 import { Canvas } from "@react-three/fiber";
 import { Suspense } from "react";
+import { Layers } from "three";
 import { CameraRig } from "./CameraRig";
 import { RENDER_SCALE } from "./look";
 import { PostPass } from "./PostPass";
 import { Star } from "./Star";
+import { TEXT_LAYER } from "./text-texture";
 import { Whisper } from "./Whisper";
+
+const RAYCAST_LAYERS = new Layers();
+RAYCAST_LAYERS.enable(TEXT_LAYER);
 
 export default function Scene() {
   return (
@@ -17,6 +22,8 @@ export default function Scene() {
       gl={{ antialias: false }}
       dpr={Math.min(window.devicePixelRatio, 2) * RENDER_SCALE}
       camera={{ position: [0, 0, 5.5], fov: 35 }}
+      // Clicks reach text on TEXT_LAYER (project labels) as well as layer 0.
+      raycaster={{ layers: RAYCAST_LAYERS }}
       onCreated={({ gl }) => gl.setClearColor(0x000000, 1)}
     >
       <Suspense fallback={null}>
