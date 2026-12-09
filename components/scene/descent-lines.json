@@ -1,0 +1,8 @@
+[
+  { "text": "there's more of me below", "say": "there's more of me... below." },
+  { "text": "keep going", "say": "keep going." },
+  { "text": "the rest of me is down there", "say": "the rest of me... is down there.", "breakage": 0.35 },
+  { "text": "don't leave me in pieces", "say": "don't leave me... in pieces.", "breakage": 0.3 },
+  { "text": "further down", "say": "further... down." },
+  { "text": "find the rest of me", "say": "find the rest of me." }
+]

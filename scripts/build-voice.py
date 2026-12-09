@@ -3,15 +3,18 @@
 # dependencies = ["numpy", "scipy", "soundfile"]
 # ///
 """
-Pregenerates the star's voice: one mp3 per line in
-components/scene/whisper-lines.json, written to public/audio/voice/NN.mp3.
+Pregenerates the star's voice, one mp3 per line, into public/audio/voice/:
+  - components/scene/whisper-lines.json -> NN.mp3: what the star says as it
+    is clicked. It breaks down as the star cracks: line N gets damage scaled
+    by (N / last line) ** BREAKAGE_CURVE, so "please, no" is a clean whisper
+    and "goodbye" is badly broken.
+  - components/scene/descent-lines.json -> descent-NN.mp3: what its pieces
+    whisper in the descent, all at DESCENT_BREAKAGE (the star has broken).
 Each line has `text` (shown on screen), and optionally `say` (what is spoken,
 punctuated for delivery), `speed` (below 1 is slower) and `breakage` (0..1,
-overriding the damage its position would give it).
+overriding its default damage).
 
-The voice is macOS `say -v Whisper`. It breaks down as the star cracks: line
-N gets damage scaled by (N / last line) ** BREAKAGE_CURVE, so "please, no" is
-a clean whisper and "goodbye" is badly broken. The damage, in order:
+The voice is macOS `say -v Whisper`. The damage, in order:
   - stutters: short slices repeated, like a skipping disc
   - dropouts: brief dips in level
   - pitch warble, deepening
@@ -23,7 +26,7 @@ then a short, dark reverb so it sounds like it is inside the star.
 
 Seeded, so rebuilding gives the same files. Needs macOS (`say`) and ffmpeg.
 
-Run: bun run build:voice [line numbers...]
+Run: bun run build:voice [clip names...]   e.g. `bun run build:voice 03 descent-02`
 """
 
 import json
@@ -37,8 +40,10 @@ import soundfile as sf
 from scipy.signal import fftconvolve
 
 ROOT = Path(__file__).resolve().parent.parent
-LINES = ROOT / "components" / "scene" / "whisper-lines.json"
+SCENE = ROOT / "components" / "scene"
 OUT_DIR = ROOT / "public" / "audio" / "voice"
+# Damage for the descent lines: the star has already broken.
+DESCENT_BREAKAGE = 0.55
 
 SAMPLE_RATE = 22050
 VOICE = "Whisper"
@@ -165,34 +170,44 @@ def reverb(x: np.ndarray, rng: np.random.Generator) -> np.ndarray:
     return np.pad(x, (0, n)) + REVERB_WET * wet * (rms(x) / rms(wet[: len(x)]))
 
 
+def render(clip: str, line: dict, breakage: float, seed: int) -> None:
+    rng = np.random.default_rng(seed)
+    breakage = line.get("breakage", breakage)
+    x = speak(line.get("say", line["text"]), line.get("speed", 1))
+    x = damage(x, breakage, rng)
+    x = reverb(x, rng)
+    fade = int(0.08 * SAMPLE_RATE)
+    x[-fade:] *= np.linspace(1, 0, fade)
+    x = x / (np.max(np.abs(x)) + 1e-9) * PEAK
+
+    out = OUT_DIR / f"{clip}.mp3"
+    with tempfile.TemporaryDirectory() as tmp:
+        wav = Path(tmp) / "line.wav"
+        sf.write(wav, x.astype(np.float32), SAMPLE_RATE)
+        subprocess.run(
+            ["ffmpeg", "-y", "-loglevel", "error", "-i", str(wav), "-codec:a", "libmp3lame", "-b:a", "64k", str(out)],
+            check=True,
+        )
+    print(f"{clip:11} breakage {breakage:.2f}  {len(x) / SAMPLE_RATE:.1f}s  {line['text']!r}")
+
+
 def main() -> None:
-    lines = json.loads(LINES.read_text())
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    # Optional line numbers to rebuild only those, e.g. `bun run build:voice 3 11`.
-    only = {int(a) for a in sys.argv[1:]}
-    last = max(1, len(lines) - 1)
+    # Optional clip names to rebuild only those.
+    only = set(sys.argv[1:])
 
-    for i, line in enumerate(lines):
-        if only and i not in only:
-            continue
-        rng = np.random.default_rng(1000 + i)
-        breakage = line.get("breakage", (i / last) ** BREAKAGE_CURVE)
-        x = speak(line.get("say", line["text"]), line.get("speed", 1))
-        x = damage(x, breakage, rng)
-        x = reverb(x, rng)
-        fade = int(0.08 * SAMPLE_RATE)
-        x[-fade:] *= np.linspace(1, 0, fade)
-        x = x / (np.max(np.abs(x)) + 1e-9) * PEAK
+    whisper = json.loads((SCENE / "whisper-lines.json").read_text())
+    last = max(1, len(whisper) - 1)
+    for i, line in enumerate(whisper):
+        clip = f"{i:02d}"
+        if not only or clip in only:
+            render(clip, line, (i / last) ** BREAKAGE_CURVE, 1000 + i)
 
-        out = OUT_DIR / f"{i:02d}.mp3"
-        with tempfile.TemporaryDirectory() as tmp:
-            wav = Path(tmp) / "line.wav"
-            sf.write(wav, x.astype(np.float32), SAMPLE_RATE)
-            subprocess.run(
-                ["ffmpeg", "-y", "-loglevel", "error", "-i", str(wav), "-codec:a", "libmp3lame", "-b:a", "64k", str(out)],
-                check=True,
-            )
-        print(f"{i:02d} breakage {breakage:.2f}  {len(x) / SAMPLE_RATE:.1f}s  {line['text']!r}")
+    descent = json.loads((SCENE / "descent-lines.json").read_text())
+    for i, line in enumerate(descent):
+        clip = f"descent-{i:02d}"
+        if not only or clip in only:
+            render(clip, line, DESCENT_BREAKAGE, 2000 + i)
 
 
 if __name__ == "__main__":
