@@ -339,7 +339,7 @@ const PROJECTS: Project[] = [
     period: { from: "2026-12" },
     tags: ["TypeScript", "Audio", "DSP", "CLI", "Bun", "AI Agents"],
     icon: "/projects/murmur/icon.png",
-    links: { live: "https://www.npmjs.com/package/murmur-audio", source: "https://github.com/hex248/murmur-audio" },
+    links: { live: "https://murmur.oliverbryan.com", source: "https://github.com/hex248/murmur-audio" },
     intro: [
       "murmur synthesises sound effects and soundscapes from TypeScript files. A sound is a `.ts` file: typed params sit at the top, and the sound is built below them from oscillators, noise, envelopes, filters and effects. The CLI renders it to a WAV. Everything is generated from scratch, with no samples and no AI models.",
       "It's built for coding agents. They can't hear what they make, so murmur measures it for them: loudness, peak, brightness, decay and warnings for common problems.",
