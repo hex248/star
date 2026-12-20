@@ -383,12 +383,13 @@ const PROJECTS: Project[] = [
     summary: "A TypeScript toolkit for synthesising sound effects and soundscapes from code. Built for agents, easy for humans to tweak.",
     kind: "personal",
     period: { from: "2026-12" },
-    tags: ["TypeScript", "Audio", "DSP", "CLI", "Bun", "AI Agents"],
+    tags: ["TypeScript", "Audio", "DSP", "CLI", "Bun", "AI Agents", "Web", "React", "Three.js"],
     icon: "/projects/murmur/icon.png",
     links: { live: "https://murmur.oliverbryan.com", source: "https://github.com/hex248/murmur-audio" },
     intro: [
       "murmur synthesises sound effects and soundscapes from TypeScript files. A sound is a `.ts` file: typed params sit at the top, and the sound is built below them from oscillators, noise, envelopes, filters and effects. The CLI renders it to a WAV. Everything is generated from scratch, with no samples and no AI models.",
       "It's built for coding agents. They can't hear what they make, so murmur measures it for them: loudness, peak, brightness, decay and warnings for common problems.",
+      "The website is a playground for it. Pick a sound, drag its params or edit its code, and it re-renders in the browser as you go. Fuzzball, a furry one-eyed monster modelled in code with Blender, mouths along to whatever is playing.",
     ],
     sections: [
       {
@@ -411,6 +412,19 @@ const PROJECTS: Project[] = [
           "Filters, delay, reverb, saturation and panning",
           "Granular synthesis",
           "Plucked strings and struck wood, metal, glass and stone",
+        ],
+      },
+      {
+        heading: "Web playground",
+        items: [
+          "Every example sound, rendered in the browser in a Web Worker",
+          "Params as sliders, written straight back into the code",
+          "A code editor that re-renders the sound on every edit",
+          "Soundscape layers that can be muted one at a time",
+          "New takes of random sounds from a fresh seed",
+          "Loudness, brightness and render time for every render",
+          "Any render downloadable as a WAV",
+          "Fuzzball, with shell-textured fur and a VHS post pass in three.js",
         ],
       },
       {
@@ -445,7 +459,10 @@ const PROJECTS: Project[] = [
         ],
       },
     ],
-    media: [],
+    media: media("murmur", [
+      ["playground.gif", "Playing sounds and tweaking params"],
+      ["fuzzball.gif", "Fuzzball mouthing along"],
+    ]),
   },
   {
     slug: "prayerbud",
