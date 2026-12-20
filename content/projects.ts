@@ -49,7 +49,7 @@ const media = (slug: string, items: [file: string, caption: string, group?: stri
 const PROJECTS: Project[] = [
   {
     slug: "star",
-    title: "star.ob248.com",
+    title: "star",
     summary: "An interactive 3D portfolio: break a whispering star, follow its pieces down to my projects, and put it back together.",
     kind: "personal",
     period: { from: "2026-12" },
