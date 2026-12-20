@@ -92,6 +92,52 @@ const PROJECTS: Project[] = [
     ]),
   },
   {
+    slug: "ds",
+    title: "DS",
+    summary: "DS and Game Boy games in the browser, played on 3D handhelds through a VHS look, with two original games built in.",
+    kind: "personal",
+    period: { from: "2026-12" },
+    tags: ["Web", "TypeScript", "Three.js", "WebGL", "GLSL", "WebAssembly", "C", "Emulation", "3D", "Web Audio"],
+    icon: "/projects/ds/icon.png",
+    links: { live: "https://ds.oliverbryan.com", source: "https://github.com/hex248/ds" },
+    intro: [
+      "ds.oliverbryan.com plays DS and Game Boy games in the browser, on 3D models of a 3DS XL and a Game Boy Advance SP. Cartridges float above the console. Pick one and it flies into the slot, the console opens, and the game plays on its screens. Load your own ROM, or play one of the two games that come built in.",
+      "Sweet Slasher and Lamplighter are my own games, written in portable C and built twice from the same source: a homebrew ROM that runs on a real 3DS, and standalone WebAssembly for the site. The scene is drawn at low resolution through a VHS post-processing pass, while the screens stay sharp.",
+    ],
+    sections: [
+      {
+        heading: "Key features",
+        items: [
+          "DeSmuME and mGBA compiled to WebAssembly, run in a worker",
+          "Your own `.nds`, `.gba`, `.gb` and `.gbc` ROMs",
+          "Two original games, playable here and on real 3DS hardware",
+          "Battery saves and save state slots, kept in the browser",
+          "Keyboard and controller input, and a pointer for the stylus",
+          "Handhelds and cartridges modelled in code with Blender",
+          "Sound effects synthesised in code with murmur",
+        ],
+      },
+      {
+        heading: "Technologies",
+        items: [
+          "TypeScript + Vite",
+          "three.js + custom GLSL shaders",
+          "DeSmuME and mGBA, compiled with Emscripten",
+          "C, with devkitARM and libctru for the 3DS builds",
+          "Web Audio API (AudioWorklet)",
+          "Blender",
+          "murmur",
+        ],
+      },
+    ],
+    media: media("ds", [
+      ["shelf.png", "The 3DS XL and its cartridges"],
+      ["sweet-slasher.png", "Sweet Slasher, levelling up"],
+      ["lamplighter.png", "Lamplighter"],
+      ["gbasp.png", "The GBA SP, waiting for your own ROM"],
+    ]),
+  },
+  {
     slug: "enroly-cas-shield",
     title: "Enroly CAS Shield",
     summary:
