@@ -14,8 +14,8 @@ export default function Home() {
       <ProjectOverlay />
       <EnterGate />
       <nav aria-label="Other sites" className="site-links">
-        <a href="https://3.ob248.com" className="text-button">
-          3
+        <a href="https://ob248.com" className="text-button">
+          ob248
         </a>
       </nav>
     </main>

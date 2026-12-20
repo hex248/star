@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "4.ob248.com",
+      "name": "star",
       "dependencies": {
         "@react-three/fiber": "^9.8.2",
         "next": "16.5.1",
