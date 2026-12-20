@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "ob248",
-  description: "ob248",
+  title: "star",
+  description: "star",
 };
 
 // Runs while the HTML is parsed, before first paint, so a stored theme never

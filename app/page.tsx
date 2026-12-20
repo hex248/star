@@ -6,7 +6,7 @@ import { SceneLoader } from "@/components/scene/SceneLoader";
 export default function Home() {
   return (
     <main>
-      <h1 className="sr-only">ob248</h1>
+      <h1 className="sr-only">star</h1>
       <div className="scene" aria-hidden="true">
         <SceneLoader />
       </div>
