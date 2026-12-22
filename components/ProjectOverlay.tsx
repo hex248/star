@@ -52,6 +52,7 @@ function Tape({ project }: { project: Project }) {
         <p className="tape-meta">
           {formatPeriod(project.period)}
           {project.kind === "professional" ? <span className="tape-badge">Professional</span> : null}
+          {project.builtWithAgents ? <span className="tape-badge">Built with agents</span> : null}
         </p>
         {project.links.live || project.links.source ? (
           <p className="tape-links">

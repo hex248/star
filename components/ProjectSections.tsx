@@ -17,6 +17,7 @@ export function ProjectSections() {
             <p>
               <time dateTime={project.period.from}>{formatPeriod(project.period)}</time>
               {project.kind === "professional" ? " · Professional" : null}
+              {project.builtWithAgents ? " · Built with agents" : null}
             </p>
             <p>{project.summary}</p>
             <ul aria-label="Technologies">

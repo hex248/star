@@ -34,6 +34,7 @@ export type Project = {
   /** One line, as on the project list. */
   summary: string;
   kind: ProjectKind;
+  builtWithAgents?: boolean;
   period: { from: YearMonth; to?: YearMonth | "present" };
   tags: string[];
   icon: string;
@@ -52,6 +53,7 @@ const PROJECTS: Project[] = [
     title: "star",
     summary: "An interactive 3D portfolio: break a whispering star, follow its pieces down to my projects, and put it back together.",
     kind: "personal",
+    builtWithAgents: true,
     period: { from: "2026-12" },
     tags: ["Web", "Next.js", "React", "TypeScript", "Three.js", "WebGL", "GLSL", "3D", "Web Audio"],
     icon: "/projects/star/icon.svg",
@@ -96,6 +98,7 @@ const PROJECTS: Project[] = [
     title: "DS",
     summary: "DS and Game Boy games in the browser, played on 3D handhelds through a VHS look, with two original games built in.",
     kind: "personal",
+    builtWithAgents: true,
     period: { from: "2026-12" },
     tags: ["Web", "TypeScript", "Three.js", "WebGL", "GLSL", "WebAssembly", "C", "Emulation", "3D", "Web Audio"],
     icon: "/projects/ds/icon.png",
@@ -382,6 +385,7 @@ const PROJECTS: Project[] = [
     title: "murmur",
     summary: "A TypeScript toolkit for synthesising sound effects and soundscapes from code. Built for agents, easy for humans to tweak.",
     kind: "personal",
+    builtWithAgents: true,
     period: { from: "2026-12" },
     tags: ["TypeScript", "Audio", "DSP", "CLI", "Bun", "AI Agents", "Web", "React", "Three.js"],
     icon: "/projects/murmur/icon.png",
