@@ -352,7 +352,11 @@ html[data-overlay="open"] {
   gap: 1rem;
 }
 
-.tape-grid img {
+.tape-grid figure:has(video) {
+  grid-column: 1 / -1;
+}
+
+.tape-grid :is(img, video) {
   display: block;
   width: 100%;
   height: auto;

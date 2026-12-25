@@ -22,7 +22,10 @@ export type ProjectSection = {
 };
 
 export type ProjectMedia = {
+  /** An image, or an .mp4 that loops without sound. */
   src: string;
+  /** The still shown before a video plays. */
+  poster?: string;
   caption: string;
   /** Gallery heading when a project's media is split, e.g. MIZU's pre-production. */
   group?: string;
@@ -80,6 +83,52 @@ const PROJECTS: Project[] = [
       ["descent.png", "A project in the descent"],
       ["heart.png", "The star's heart, at the bottom"],
     ]),
+  },
+  {
+    slug: "float",
+    title: "float",
+    summary: "A tool for reviewing your coding agent's visuals and audio, by pointing at exactly what you want changed.",
+    kind: "personal",
+    builtWithAgents: true,
+    period: { from: "2026-12" },
+    tags: ["TypeScript", "React", "Three.js", "GLSL", "CLI", "Bun", "AI Agents", "Web", "3D", "Audio"],
+    icon: "/projects/float/icon.png",
+    links: { live: "https://float.oliverbryan.com", source: "https://github.com/hex248/float" },
+    intro: [
+      "float is a tool for reviewing the things a coding agent makes that you need to see or hear: images, 3D models, animations, shaders, videos and sounds. The agent's work opens in your browser, where you point at what you want changed and leave a comment. The agent gets your words back, along with the exact spot, frame or moment you meant.",
+      "The idea is similar to what [plannotator](https://github.com/backnotprop/plannotator) does for code. I came up with how it should work, and Claude Opus 5.6 wrote the code. The name comes from floating an idea by someone.",
+    ],
+    sections: [
+      {
+        heading: "Features",
+        items: [
+          "Click, draw or paint on images and the surface of 3D models",
+          "Comment on a frame, a moment or a range of time",
+          "Tune shaders with sliders and colour pickers",
+          "Compare each draft with the one before, side by side",
+          "Approve or deny each piece, or pick between alternatives",
+          "Works with any agent that can run a shell command",
+        ],
+      },
+      {
+        heading: "The website",
+        paragraphs: [
+          "float's website is made of clay, with buttons that squash and keep your thumbprint for a few seconds. I reviewed it in float while it was being made. Turn the sound on and each comment in the video is read out by a different silly voice, over music made with [earworm](https://ob248.com/projects/earworm).",
+        ],
+      },
+      {
+        heading: "Usage",
+        code: ["flo submit sword.glb", "flo wait sword-glb-3f9c1a"],
+      },
+    ],
+    media: [
+      {
+        src: "/projects/float/demo.mp4",
+        poster: "/projects/float/demo.jpg",
+        caption: "Reviewing a crystal, a robot, shaders, a video and a sound",
+        group: "Demo",
+      },
+    ],
   },
   {
     slug: "earworm",

@@ -128,9 +128,13 @@ function Gallery({ media }: { media: ProjectMedia[] }) {
           <div className="tape-grid">
             {items.map((item) => (
               <figure key={item.src}>
-                {/* Plain img: these are full-size originals from ob248.com, loaded only when a project is opened. */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={item.src} alt={item.caption} loading="lazy" decoding="async" />
+                {item.src.endsWith(".mp4") ? (
+                  <Clip item={item} />
+                ) : (
+                  // Plain img: these are full-size originals from ob248.com, loaded only when a project is opened.
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={item.src} alt={item.caption} loading="lazy" decoding="async" />
+                )}
                 <figcaption>{item.caption}</figcaption>
               </figure>
             ))}
@@ -138,5 +142,22 @@ function Gallery({ media }: { media: ProjectMedia[] }) {
         </section>
       ))}
     </>
+  );
+}
+
+/** Plays by itself, except for anyone who prefers less motion. */
+function Clip({ item }: { item: ProjectMedia }) {
+  const isStill = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return (
+    <video
+      src={item.src}
+      poster={item.poster}
+      aria-label={item.caption}
+      autoPlay={!isStill}
+      controls={isStill}
+      muted
+      loop
+      playsInline
+    />
   );
 }
