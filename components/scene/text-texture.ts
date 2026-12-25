@@ -67,8 +67,11 @@ export function createTextWriter({ weight = 400 }: { weight?: number } = {}) {
     return canvas.width / canvas.height;
   };
 
-  // Redraw once the font has loaded, in case the scene mounted first.
-  void document.fonts.load(font).then(() => current && write(current));
+  // Redraw once the font has loaded, in case the scene mounted first. Only the
+  // first family is requested: next/font's fallback face is local(Arial), which
+  // makes the whole load reject on systems without Arial.
+  const [webFont] = font.split(",");
+  void document.fonts.load(webFont).then(() => current && write(current));
 
   return { texture, write };
 }
